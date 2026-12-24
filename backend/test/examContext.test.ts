@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { courseCodeIn, buildExamContext, findCourse, relevantPapers, withExamKind } from '../src/lib/examContext';
+import { courseCodeIn, buildExamContext, findCourse, questionCounts, relevantPapers, withExamKind } from '../src/lib/examContext';
 
 const AEC = 'Agricultural Economics';
 const courses = [
@@ -49,6 +49,12 @@ test('a named exam or year narrows the papers, otherwise all are used', () => {
   const list = [['final', 2022], ['final', 2021], ['mid', 2022]].map(([kind, exam_year]) => ({ question_type: 'Theory', exam_year: Number(exam_year), body: withExamKind(kind, 'q') }));
   const count = (q: string) => relevantPapers(list, q).length;
   assert.deepEqual(['ki ki asche?', 'final e ki asche', 'final 2022', 'mid', '2022 er proshno', 'class test', '2015', 'ফাইনাল'].map(count), [3, 2, 1, 1, 2, 3, 3, 2]);
+});
+
+test('questions are counted per block', () => {
+  const paper = { question_type: 'Theory', exam_year: 2026, body: withExamKind('final', 'Group-A\nAnswer any 1\n1. a\n2. b\n\nGroup-B\n1. c') };
+  assert.match(questionCounts([paper]), /2026: 3 questions \(Group-A 2, Group-B 1\)/);
+  assert.equal(questionCounts(Array(5).fill(paper)), '');
 });
 
 test('course codes are recognised, ordinary numbers are not', () => {

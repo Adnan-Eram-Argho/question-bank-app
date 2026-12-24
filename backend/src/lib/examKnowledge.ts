@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import { buildExamContext, courseCodeIn, cutNote, findCourse, knownCourseNote, NO_EXAM_CONTEXT, relevantPapers, unknownCodeNote } from './examContext';
+import { buildExamContext, courseCodeIn, cutNote, findCourse, knownCourseNote, NO_EXAM_CONTEXT, questionCounts, relevantPapers, unknownCodeNote } from './examContext';
 import type { CourseRef, PaperText } from './examContext';
 
 const TTL_MS = 60 * 60 * 1000; // new papers reach the tutor within an hour
@@ -33,8 +33,9 @@ export const examKnowledge = async (texts: string[], faculty: string): Promise<E
     if (!course) return NOTHING;
 
     const answer = (papers: PaperText[]): ExamKnowledge => {
-      const text = buildExamContext(course.course_name, relevantPapers(papers, texts[0] ?? ''));
-      return { text, found: true, note: knownCourseNote(course) + cutNote(text) };
+      const relevant = relevantPapers(papers, texts[0] ?? '');
+      const text = buildExamContext(course.course_name, relevant);
+      return { text, found: true, note: knownCourseNote(course) + questionCounts(relevant) + cutNote(text) };
     };
     const key = `${course.faculty}|${course.course_name}`;
     const cached = paperCache.get(key);

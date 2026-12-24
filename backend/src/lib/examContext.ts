@@ -67,6 +67,27 @@ export const relevantPapers = (papers: PaperText[], question: string): PaperText
   return byYear.length > 0 ? byYear : pool;
 };
 
+/**
+ * Counts the questions of each block (Group-A, Part-B...) for the last note. Without the numbers the
+ * model sometimes stops after the first block. Only for a few papers, to keep the note short.
+ */
+export const questionCounts = (papers: PaperText[]): string => {
+  if (papers.length > 4) return '';
+  const lines = papers.map((p) => {
+    const blocks: { name: string; count: number }[] = [{ name: 'start', count: 0 }];
+    for (const line of splitKind(p.body).body.split('\n')) {
+      const name = line.match(/^\W*((?:group|part|set|section)\W{0,4}[a-d])\b/i)?.[1];
+      if (name) blocks.push({ name, count: 0 });
+      if (/^\W*\d{1,2}\s*[.)]/.test(line)) blocks[blocks.length - 1].count += 1;
+    }
+    const used = blocks.filter((b) => b.count > 0);
+    const total = used.reduce((sum, b) => sum + b.count, 0);
+    if (total === 0) return '';
+    return `${p.exam_year ?? 'year not printed'}: ${total} questions${used.length > 1 ? ` (${used.map((b) => `${b.name} ${b.count}`).join(', ')})` : ''}`;
+  }).filter(Boolean);
+  return lines.length > 0 ? ` Questions per paper: ${lines.join('; ')}. Cover all of them, one "-" line per question, and check the count before you finish.` : '';
+};
+
 const CUT = ' [cut]';
 /** Added to the last note when long papers did not fit. */
 export const cutNote = (context: string): string => (context.includes(CUT)
