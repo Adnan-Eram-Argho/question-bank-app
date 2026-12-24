@@ -1,13 +1,13 @@
 import { supabase } from './supabase';
-import { buildExamContext, courseCodeIn, findCourse, knownCourseNote, NO_EXAM_CONTEXT, unknownCodeNote } from './examContext';
-import type { CourseRef } from './examContext';
+import { buildExamContext, courseCodeIn, cutNote, findCourse, knownCourseNote, NO_EXAM_CONTEXT, relevantPapers, unknownCodeNote } from './examContext';
+import type { CourseRef, PaperText } from './examContext';
 
 const TTL_MS = 60 * 60 * 1000; // new papers reach the tutor within an hour
 const RETRY_MS = 10 * 60 * 1000; // no data or database down: do not ask again on every message
 const MAX_PAPERS = 20;
 
 let courseCache: { list: CourseRef[]; expires: number } | null = null;
-const contextCache = new Map<string, { text: string; expires: number }>();
+const paperCache = new Map<string, { papers: PaperText[]; expires: number }>();
 
 const loadCourses = async (): Promise<CourseRef[]> => {
   if (courseCache && courseCache.expires > Date.now()) return courseCache.list;
@@ -32,10 +32,13 @@ export const examKnowledge = async (texts: string[], faculty: string): Promise<E
     if (!course && code) return { ...NOTHING, note: unknownCodeNote(code) };
     if (!course) return NOTHING;
 
-    const note = knownCourseNote(course);
+    const answer = (papers: PaperText[]): ExamKnowledge => {
+      const text = buildExamContext(course.course_name, relevantPapers(papers, texts[0] ?? ''));
+      return { text, found: true, note: knownCourseNote(course) + cutNote(text) };
+    };
     const key = `${course.faculty}|${course.course_name}`;
-    const cached = contextCache.get(key);
-    if (cached && cached.expires > Date.now()) return { text: cached.text, found: true, note };
+    const cached = paperCache.get(key);
+    if (cached && cached.expires > Date.now()) return answer(cached.papers);
 
     const { data, error } = await supabase
       .from('question_texts')
@@ -46,9 +49,8 @@ export const examKnowledge = async (texts: string[], faculty: string): Promise<E
       .limit(MAX_PAPERS);
     if (error || !data?.length) return NOTHING;
 
-    const text = buildExamContext(course.course_name, data);
-    contextCache.set(key, { text, expires: Date.now() + TTL_MS });
-    return { text, found: true, note };
+    paperCache.set(key, { papers: data, expires: Date.now() + TTL_MS });
+    return answer(data);
   } catch (err: unknown) {
     console.warn('[Knowledge] Lookup failed:', err instanceof Error ? err.message : err);
     return NOTHING;

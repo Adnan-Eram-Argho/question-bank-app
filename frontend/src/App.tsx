@@ -33,7 +33,6 @@ const SAUAdmissionPreparation = lazy(() => import('./pages/SAUAdmissionPreparati
 const SAUCoverPageGenerator = lazy(() => import('./pages/SAUCoverPageGenerator'));
 const SavedQuestions = lazy(() => import('./pages/SavedQuestions'));
 const CgpaCalculator = lazy(() => import('./pages/CgpaCalculator'));
-const StudyPlanner = lazy(() => import('./pages/StudyPlanner'));
 const SubmitPaper = lazy(() => import('./pages/SubmitPaper'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
@@ -108,7 +107,6 @@ function App() {
                   <Route path="/contributors" element={<Contributors />} />
                   <Route path="/saved" element={<SavedQuestions />} />
                   <Route path="/cgpa-calculator" element={<CgpaCalculator />} />
-                  <Route path="/study-planner" element={<StudyPlanner />} />
                   {FEEDBACK_ENABLED && <Route path="/submit-paper" element={<SubmitPaper />} />}
                   <Route path="*" element={<NotFound />} />
                 </Routes>

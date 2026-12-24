@@ -115,8 +115,10 @@ npm run knowledge -- --go                            # up to 40 papers, about 30
   Practical, so the reader takes mid, final or class test from the printed heading and saves it as the first
   line of `body`: `[Exam: mid]`, `[Exam: final]`, `[Exam: class test]` or `[Exam: unknown]`. The tutor gives
   a separate list per exam. Rows without that line are old and are read again. Keep the line when editing.
-- The syllabus can change every year, so the tutor ranks topics from the newest papers first, marks topics seen
-  only in old papers, and tells students to check this year's syllabus.
+- The syllabus can change every year, so the tutor leaves nothing out: it lists every topic of every paper, per
+  exam and year, newest first, then names the topics that came in more than one year. One prompt holds about
+  12,000 characters of papers, so long papers of a course with many papers are cut and the tutor says so. Naming an exam or a year
+  ("final 2022") sends only those papers, which then fit in full.
 - OCR makes mistakes, mostly with handwriting and blurred photos. Correct rows in the `question_texts` table.
 
 ## 5. Features
@@ -128,7 +130,6 @@ npm run knowledge -- --go                            # up to 40 papers, about 30
 | Question viewer: pages, zoom, swipe, share | `QuestionViewer.tsx` | - |
 | PDF of one question or all shown (max 30 pages) | `lib/pdf.ts` | made in the browser |
 | CGPA calculator, fixed 4 levels x 2 semesters (`/cgpa-calculator`) | `CgpaCalculator.tsx`, `lib/gpa.ts` | on the device |
-| Exam countdown and checklist (`/study-planner`) | `StudyPlanner.tsx` | on the device |
 | Install as an app, open visited questions offline | `sw.js`, `manifest.webmanifest` | on the device |
 | Exam year | upload form, question filter | `questions.exam_year` (SQL 001) |
 | Problem report and paper request | `FeedbackDialog.tsx`, `AdminFeedback.tsx`, `routes/feedback.ts` | `feedback` (SQL 001) |
@@ -139,7 +140,8 @@ and 100 waiting in total, which protects the 1 GB storage limit. Approving publi
 admin's name; rejecting deletes its photos.
 
 The AI mock test (`/mock-test`) was removed on 2026-12-24 at the owner's request: mid and final syllabuses
-differ and change every year, so one test per course did not fit.
+differ and change every year, so one test per course did not fit. The study planner (`/study-planner`), an exam
+countdown and checklist, was removed the same day because it was not connected to courses or papers.
 
 Question filters live only in the URL (`?faculty=&level=&semester=&course=&type=`). Do not copy them into
 React state: effects that reset that state are what broke shared links before.

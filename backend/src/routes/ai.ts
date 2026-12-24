@@ -93,7 +93,7 @@ const complete = async (models: string[], messages: ChatMessages, isVision: bool
       const completion = await groq.chat.completions.create({
         model,
         messages,
-        max_completion_tokens: 1500,
+        max_completion_tokens: 2000,
         ...(model.startsWith('openai/gpt-oss')
           ? { reasoning_effort: 'low' as const, include_reasoning: false }
           : isVision ? { reasoning_effort: 'none' as const } : {}),

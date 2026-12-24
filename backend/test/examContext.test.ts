@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { courseCodeIn, buildExamContext, findCourse, withExamKind } from '../src/lib/examContext';
+import { courseCodeIn, buildExamContext, findCourse, relevantPapers, withExamKind } from '../src/lib/examContext';
 
 const AEC = 'Agricultural Economics';
 const courses = [
@@ -28,8 +28,11 @@ test('newest text wins, other faculties are a fallback, unknown courses do not m
 test('context stays inside the size limit and shows missing years', () => {
   const papers = Array.from({ length: 20 }, () => ({ question_type: 'Theory', exam_year: null, body: 'x'.repeat(6000) }));
   const text = buildExamContext('Micro Economics-I', papers);
-  assert.ok(text.length < 11500);
+  assert.ok(text.length < 15_000);
   assert.match(text, /year: not printed/);
+  const mixed = buildExamContext('X', [{ ...papers[0], body: 'y'.repeat(9000) }, { ...papers[0], body: `${'z'.repeat(50)}END` }, { ...papers[0], body: 'w'.repeat(9000) }]);
+  assert.match(mixed, /zEND/);
+  assert.equal(mixed.match(/[yw] \[cut\]/g)?.length, 2);
 });
 
 test('mid, final and unknown papers are kept in separate groups', () => {
@@ -40,6 +43,12 @@ test('mid, final and unknown papers are kept in separate groups', () => {
   assert.match(text, /MID EXAM 1, FINAL EXAM 2, EXAM NOT KNOWN 2/);
   assert.match(text, /=== FINAL EXAM: 2 papers ===[\s\S]*IPM[\s\S]*ET/);
   assert.doesNotMatch(text, /\[Exam:/);
+});
+
+test('a named exam or year narrows the papers, otherwise all are used', () => {
+  const list = [['final', 2022], ['final', 2021], ['mid', 2022]].map(([kind, exam_year]) => ({ question_type: 'Theory', exam_year: Number(exam_year), body: withExamKind(kind, 'q') }));
+  const count = (q: string) => relevantPapers(list, q).length;
+  assert.deepEqual(['ki ki asche?', 'final e ki asche', 'final 2022', 'mid', '2022 er proshno', 'class test', '2015', 'ফাইনাল'].map(count), [3, 2, 1, 1, 2, 3, 3, 2]);
 });
 
 test('course codes are recognised, ordinary numbers are not', () => {

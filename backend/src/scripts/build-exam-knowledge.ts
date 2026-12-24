@@ -46,7 +46,7 @@ const PROMPT = `Transcribe this university question paper. Reply with JSON only:
 {"course_code": string or null, "exam_year": number or null, "exam": "mid" or "final" or "class test" or null, "text": string}
 "exam" comes only from the printed heading: "mid" for a mid-term or mid-semester exam, "final" for a final or semester final exam, "class test" for a class test or CT. Use null if the heading does not say.
 "text" holds every question with its number, in the original language, without marks or instructions to candidates.
-"exam_year" is the year the exam was held, only if it is printed on the paper. Write [unclear] for words you cannot read. Never guess.`;
+"exam_year" is the year the exam was held, only if it is printed on the paper. In "Semester-II/2024; Final Examination-2026" it is 2026: use the year next to the exam name, not the session year. Write [unclear] for words you cannot read. Never guess.`;
 
 const readPaper = async (row: Row): Promise<Paper> => {
   const images = (row.image_urls?.length ? row.image_urls : [row.image_url]).filter((u): u is string => !!u).slice(0, 2);

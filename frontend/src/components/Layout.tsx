@@ -256,9 +256,6 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                             <Link to="/cgpa-calculator" onClick={closeMobileMenu} className="flex min-h-11 items-center text-left w-full px-3 py-3 rounded-md text-base font-medium text-text-primary hover:bg-surface-canvas hover:text-brand-primary transition-colors">
                                 CGPA Calculator
                             </Link>
-                            <Link to="/study-planner" onClick={closeMobileMenu} className="flex min-h-11 items-center text-left w-full px-3 py-3 rounded-md text-base font-medium text-text-primary hover:bg-surface-canvas hover:text-brand-primary transition-colors">
-                                Study Planner
-                            </Link>
                             {FEEDBACK_ENABLED && (
                             <Link to="/submit-paper" onClick={closeMobileMenu} className="flex min-h-11 items-center text-left w-full px-3 py-3 rounded-md text-base font-medium text-text-primary hover:bg-surface-canvas hover:text-brand-primary transition-colors">
                                 Send a Question Paper
@@ -344,11 +341,6 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                                 <li>
                                     <Link to="/cgpa-calculator" className="text-sm text-text-muted hover:text-brand-primary transition-colors">
                                         CGPA Calculator
-                                    </Link>
-                                </li>
-                                <li>
-                                    <Link to="/study-planner" className="text-sm text-text-muted hover:text-brand-primary transition-colors">
-                                        Study Planner
                                     </Link>
                                 </li>
                                 {FEEDBACK_ENABLED && (
