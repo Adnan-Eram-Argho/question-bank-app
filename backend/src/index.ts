@@ -18,6 +18,7 @@ import authRouter from './routes/auth';
 import uploadsRouter from './routes/uploads';
 import aiRouter from './routes/ai';
 import adminRouter from './routes/admin';
+import feedbackRouter from './routes/feedback';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -58,6 +59,7 @@ app.get('/', (_req: Request, res: Response) => res.status(200).send('API is oper
 app.use('/api/user', authRouter);
 app.use('/api', uploadsRouter);          // POST /api/upload, POST /api/upload-material
 app.use('/api', aiRouter);               // POST /api/chat-tutor
+app.use('/api', feedbackRouter);         // POST /api/feedback
 // Double-mount adminRouter so that:
 //   /api/admin/* → protected admin CRUD routes
 //   /api/contributors → public contributors list (same router, different prefix)

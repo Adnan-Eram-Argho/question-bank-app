@@ -4,6 +4,8 @@ import { courseData } from '../data';
 import { supabase } from '../lib/supabaseClient';
 import { useFaculty } from '../context/FacultyContext';
 import toast from 'react-hot-toast';
+import AdminFeedback from './AdminFeedback';
+import CdnImage from './CdnImage';
 
 export interface UserProfile {
     id: string;
@@ -39,7 +41,7 @@ const AdminDashboard: React.FC = () => {
     const { activeFaculty } = useFaculty();
     const facultyData = courseData[activeFaculty] || {};
 
-    const [activeTab, setActiveTab] = useState<'users' | 'questions' | 'materials'>('users');
+    const [activeTab, setActiveTab] = useState<'users' | 'questions' | 'materials' | 'feedback'>('users');
 
     const [users, setUsers] = useState<UserProfile[]>([]);
     const [formData, setFormData] = useState({ email: '', password: '', role: 'collector' });
@@ -265,6 +267,7 @@ const AdminDashboard: React.FC = () => {
         { id: 'users' as const,     label: 'Manage Users' },
         { id: 'questions' as const, label: 'Questions' },
         { id: 'materials' as const, label: 'Materials' },
+        { id: 'feedback' as const, label: 'Feedback' },
     ];
 
     // Loading Skeleton Component
@@ -331,7 +334,7 @@ const AdminDashboard: React.FC = () => {
                 </div>
             </div>
 
-            {/* Tabs — now 3 options */}
+            {/* Tabs */}
             <div className="flex space-x-2 bg-surface-canvas p-1.5 rounded-lg border border-border-subtle/50 w-full max-w-lg mx-auto">
                 {TABS.map(tab => (
                     <button
@@ -377,7 +380,7 @@ const AdminDashboard: React.FC = () => {
                                     <option value="admin">Administrator</option>
                                 </select>
                             </div>
-                            <button type="submit" className="w-full min-h-11 mt-2 py-3 px-4 flex justify-center items-center text-white bg-brand-primary hover:opacity-90 rounded-md font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2">
+                            <button type="submit" className="w-full min-h-11 mt-2 py-3 px-4 flex justify-center items-center text-on-brand bg-brand-primary hover:opacity-90 rounded-md font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2">
                                 <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
                                 </svg>
@@ -437,6 +440,8 @@ const AdminDashboard: React.FC = () => {
                 </div>
             )}
 
+            {activeTab === 'feedback' && <AdminFeedback />}
+
             {/* ══════════════════════════════════════════
                 TAB: Questions
             ══════════════════════════════════════════ */}
@@ -492,7 +497,7 @@ const AdminDashboard: React.FC = () => {
                             {questions.map(q => (
                                 <div key={q.id} className="bg-surface-card rounded-lg border border-border-subtle  overflow-hidden relative group  transition-all duration-300 flex flex-col">
                                     <div className="relative h-40 bg-surface-canvas">
-                                        <img src={q.image_url || (q.image_urls && q.image_urls[0]) || ''} alt="Q" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                                        <CdnImage size="thumb" loading="lazy" src={q.image_url || (q.image_urls && q.image_urls[0]) || ''} alt={`${q.course_name} question`} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
                                         {q.image_urls && q.image_urls.length > 1 && (
                                             <div className="absolute top-2 right-2 bg-gray-900/70  text-white px-2 py-1 text-[10px] font-semibold rounded  z-10 flex items-center gap-1">
                                                 <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>

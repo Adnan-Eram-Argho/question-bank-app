@@ -25,7 +25,8 @@ router.get('/contributors', async (_req: Request, res: Response): Promise<void> 
     
     // ✅ Add cache control headers for better client-side caching
     res.set('Cache-Control', 'public, max-age=300'); // Cache for 5 minutes
-    res.set('ETag', `"${Buffer.from(JSON.stringify(data)).toString('base64').slice(0, 20)}"`);
+    // No custom ETag: Express hashes the full body. The old one covered only the first 15 bytes,
+    // so browsers got 304 and kept a stale list after profile changes.
     
     res.status(200).json(data);
   } catch (err: unknown) {
@@ -169,6 +170,31 @@ router.delete('/materials/:id', requireAuth, requireAdmin, async (req: Request, 
     console.error('[Admin] Delete material:', msg);
     res.status(500).json({ error: msg });
   }
+});
+
+// Needs the feedback table from db/001_free_features.sql.
+router.get('/feedback', requireAuth, requireAdmin, async (_req: Request, res: Response): Promise<void> => {
+  const { data, error } = await supabase
+    .from('feedback')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .limit(100);
+  if (error) {
+    console.error('[Admin] Fetch feedback:', error.message);
+    res.status(503).json({ error: 'Feedback is not set up yet. Run backend/db/001_free_features.sql in Supabase.' });
+    return;
+  }
+  res.status(200).json(data);
+});
+
+router.delete('/feedback/:id', requireAuth, requireAdmin, async (req: Request, res: Response): Promise<void> => {
+  const { error } = await supabase.from('feedback').delete().eq('id', req.params.id);
+  if (error) {
+    console.error('[Admin] Delete feedback:', error.message);
+    res.status(500).json({ error: 'Failed to delete feedback' });
+    return;
+  }
+  res.status(200).json({ message: 'Feedback deleted' });
 });
 
 export default router;

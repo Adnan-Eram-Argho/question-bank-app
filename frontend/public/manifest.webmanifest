@@ -1,0 +1,18 @@
+{
+  "name": "SAU Question Bank",
+  "short_name": "SAU Q-Bank",
+  "description": "Previous year questions, notes and AI tutor for SAU students",
+  "id": "/",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F8FAF8",
+  "theme_color": "#1B5E38",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ],
+  "shortcuts": [
+    { "name": "Questions", "url": "/questions" },
+    { "name": "Saved", "url": "/saved" }
+  ]
+}

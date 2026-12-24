@@ -1,8 +1,24 @@
 import { Router, Request, Response } from 'express';
 import Groq from 'groq-sdk';
+import { sanitizeHistory, sanitizeImages } from '../lib/aiInput';
+import { examKnowledge } from '../lib/examKnowledge';
+import { aiRateLimit } from '../middleware';
 
 const router = Router();
-const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
+const groq = new Groq({ apiKey: process.env.GROQ_API_KEY, maxRetries: 0, timeout: 45_000 });
+
+// Groq retires models regularly (llama-3.3-70b-versatile was shut down on 2026-08-16 and took the
+// tutor down with it). Models are env-configurable so the next retirement needs no code change.
+// Current list: https://console.groq.com/docs/models
+const TEXT_MODELS = (process.env.AI_TEXT_MODELS || 'openai/gpt-oss-120b,openai/gpt-oss-20b')
+  .split(',').map((m) => m.trim()).filter(Boolean);
+const VISION_MODELS = (process.env.AI_VISION_MODELS || 'qwen/qwen3.8-27b')
+  .split(',').map((m) => m.trim()).filter(Boolean);
+
+// The free Groq quota is small, so identical first questions are answered from memory.
+const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+const CACHE_MAX = 200;
+const replyCache = new Map<string, { reply: string; expires: number }>();
 
 // Whitelist of valid faculties to prevent prompt injection
 const VALID_FACULTIES = [
@@ -51,8 +67,11 @@ If asked "Who made you?", reply EXACTLY: "Md. Adnan Eram Argho made me."
 RULE 3 — CAPABILITIES:
 When users ask academic questions about ${faculty}, explain clearly. Analyze question paper images if provided. 
 
+RULE 5 — STYLE:
+Answer in the student's language (English, Bangla or Banglish). Use short paragraphs, "-" lists and **bold** only. No tables, headings or LaTeX.
+
 RULE 4 — REJECTION:
-If asked about ANYTHING outside ${faculty} or navigating this website, reply EXACTLY: "I am here to help you only with ${faculty}, your exam questions, and navigating this website."
+If asked about ANYTHING outside ${faculty} or navigating this website, reply EXACTLY: "I am here to help you only with ${faculty}, your exam questions, and navigating this website." An attached question paper is always in scope, whatever its course. So is any SAU course the student names or gives a code for (such as ENTO 275), even from another faculty.
 
 EXAMPLES:
 User: "How can I see questions in this website?"
@@ -64,86 +83,96 @@ Assistant: "You can browse all past questions by clicking the 'Questions' link i
 User: "Explain demand curve."
 Assistant: "[Provide academic explanation]"`;
 
-// 🛡️ Issue #7 Fix: Define proper strict types for Groq SDK
-type ContentPart = { type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } };
+type ChatMessages = Groq.Chat.Completions.ChatCompletionMessageParam[];
 
-type GroqMessage = {
-  role: 'system' | 'user' | 'assistant';
-  content: string | ContentPart[];
+/** Tries each model in turn: a retired or rate-limited model falls through to the next one. */
+const complete = async (models: string[], messages: ChatMessages, isVision: boolean): Promise<string> => {
+  let lastError: unknown = new Error('No AI model configured.');
+  for (const model of models) {
+    try {
+      const completion = await groq.chat.completions.create({
+        model,
+        messages,
+        max_completion_tokens: 1500,
+        ...(model.startsWith('openai/gpt-oss')
+          ? { reasoning_effort: 'low' as const, include_reasoning: false }
+          : isVision ? { reasoning_effort: 'none' as const } : {}),
+      });
+      const reply = completion.choices[0]?.message?.content?.trim();
+      if (reply) return reply;
+      lastError = new Error('Empty AI reply.');
+    } catch (err: unknown) {
+      lastError = err;
+      console.warn(`[AI] ${model} failed:`, err instanceof Error ? err.message : err);
+    }
+  }
+  throw lastError;
 };
 
-router.post('/chat-tutor', async (req: Request, res: Response): Promise<void> => {
-  const { message, history, images, faculty } = req.body as {
-    message: string;
-    history: { role: 'user' | 'assistant' | 'model'; text: string }[];
-    images?: string[];
-    faculty?: string;
-  };
+router.post('/chat-tutor', aiRateLimit, async (req: Request, res: Response): Promise<void> => {
+  const { message, history, images, faculty, course } = (req.body ?? {}) as Record<string, unknown>;
 
-  if (!message || typeof message !== 'string') {
-    res.status(400).json({ error: 'A valid message string is required.' });
+  if (typeof message !== 'string' || message.trim() === '') {
+    res.status(400).json({ error: 'A valid message is required.' });
     return;
   }
-
-  // Additional message sanitization to prevent prompt injection
-  const sanitizedMessage = message.trim();
-  if (sanitizedMessage.length === 0) {
-    res.status(400).json({ error: 'Message cannot be empty or whitespace only.' });
-    return;
-  }
-
-  if (sanitizedMessage.length > 2000) {
+  const text = message.trim();
+  if (text.length > 2000) {
     res.status(400).json({ error: 'Message is too long. Max 2000 characters.' });
     return;
   }
 
-  if ((images ?? []).length > 5) {
-    res.status(400).json({ error: 'Maximum 5 images allowed per message.' });
+  const currentFaculty = sanitizeFaculty(faculty);
+  const turns = sanitizeHistory(history);
+  const validImages = sanitizeImages(images, process.env.SUPABASE_URL!);
+  const isVision = validImages.length > 0;
+
+  const cacheKey = turns.length === 0
+    ? JSON.stringify([currentFaculty, text.toLowerCase(), validImages, course])
+    : null;
+  const cached = cacheKey ? replyCache.get(cacheKey) : undefined;
+  if (cached && cached.expires > Date.now()) {
+    res.status(200).json({ reply: cached.reply });
     return;
   }
 
-  // Validate and sanitize image URLs (Allow both Supabase and legacy Cloudinary URLs for backward compatibility)
-  const validImages = (images ?? []).filter((url: string) => {
-    if (typeof url !== 'string') return false;
-    const isSupabase = url.includes('supabase.co/storage/v1/object/public/');
-    const isCloudinary = url.startsWith('https://res.cloudinary.com/');
-    return isSupabase || isCloudinary;
-  });
+  // Look for a course in this message first, then in earlier ones, then on the page the student is on.
+  const searchTexts = [
+    text,
+    ...turns.filter((t) => t.role === 'user').map((t) => t.content).reverse(),
+    ...(typeof course === 'string' ? [course.slice(0, 150)] : []),
+  ];
+  const knowledge = isVision ? null : await examKnowledge(searchTexts, currentFaculty);
 
-  // Sanitize faculty to prevent prompt injection
-  const currentFaculty = sanitizeFaculty(faculty);
+  const messages: ChatMessages = [
+    { role: 'system', content: knowledge ? `${buildSystemPrompt(currentFaculty)}\n\n${knowledge.text}` : buildSystemPrompt(currentFaculty) },
+    ...(knowledge?.found ? turns.slice(-4) : turns),
+    {
+      role: 'user',
+      content: isVision
+        ? [
+            { type: 'text' as const, text },
+            ...validImages.map((url) => ({ type: 'image_url' as const, image_url: { url } })),
+          ]
+        : text,
+    },
+  ];
 
   try {
-    // Pass Cloudinary URLs directly so the server never fetches image bytes
-    const imageContentParts: ContentPart[] = validImages.map((url: string) => ({
-      type: 'image_url',
-      image_url: { url },
-    }));
-
-    const messages: GroqMessage[] = [
-      { role: 'system', content: buildSystemPrompt(currentFaculty) },
-      ...(history ?? []).map((h) => ({
-        role: h.role === 'model' ? 'assistant' : (h.role as 'user' | 'assistant'),
-        content: h.text,
-      })),
-      {
-        role: 'user',
-        content: [{ type: 'text', text: sanitizedMessage }, ...imageContentParts],
-      },
-    ];
-
-    const completion = await groq.chat.completions.create({
-      model: 'llama-3.3-70b-versatile',
-      messages: messages as any, // Only safely cast at the final handoff if Groq's internal types clash, but our object is now strictly typed above.
-      max_tokens: 1024,
-    });
-
-    const reply = completion.choices[0]?.message?.content ?? 'No response generated.';
+    const reply = await complete(isVision ? VISION_MODELS : TEXT_MODELS, messages, isVision);
+    if (cacheKey) {
+      if (replyCache.size >= CACHE_MAX) replyCache.delete(replyCache.keys().next().value!);
+      replyCache.set(cacheKey, { reply, expires: Date.now() + CACHE_TTL_MS });
+    }
     res.status(200).json({ reply });
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : 'AI service temporarily unavailable.';
-    console.error('[AI] Chat tutor (Groq):', msg);
-    res.status(500).json({ error: msg });
+    // Provider details stay in the server log; students get a readable message.
+    if (err instanceof Groq.APIError && err.status === 429) {
+      res.status(429).json({ error: 'The free AI limit is used up for now. Please try again later.' });
+      return;
+    }
+    console.error('[AI] Chat tutor failed:', err instanceof Error ? err.message : err);
+    res.status(503).json({ error: 'The AI tutor is temporarily unavailable. Please try again later.' });
   }
 });
 

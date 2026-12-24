@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { supabase } from '../lib/supabaseClient';
 import { courseData } from '../data';
+import { fetchContributors, findContributor } from '../lib/contributors';
 import { motion } from 'framer-motion';
 import ScrollReveal from './ScrollReveal';
 import { useFaculty } from '../context/FacultyContext';
@@ -18,7 +19,7 @@ interface StudyMaterial {
     drive_link: string;
     created_at: string;
     uploader_id?: string;
-    users?: { full_name: string; email: string } | null;
+    uploaderName?: string;
 }
 
 const TYPE_CONFIG = {
@@ -93,14 +94,14 @@ const MaterialCard = ({ m }: { m: StudyMaterial }) => {
 
                 <div className="flex items-center gap-2 pt-2 mt-auto text-xs text-text-muted pb-2">
                     <UserIcon className="h-4 w-4" />
-                    <span className="truncate font-medium">{m.users?.full_name || m.users?.email || 'Unknown'}</span>
+                    <span className="truncate font-medium">{m.uploaderName || 'SAU contributor'}</span>
                 </div>
 
                 <a
                     href={m.drive_link}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full min-h-11 flex items-center justify-center gap-2 py-2.5 px-4 rounded-md bg-brand-primary hover:opacity-90 text-white text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2"
+                    className="w-full min-h-11 flex items-center justify-center gap-2 py-2.5 px-4 rounded-md bg-brand-primary hover:opacity-90 text-on-brand text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2"
                 >
                     <ExternalLinkIcon />
                     View / Download
@@ -125,9 +126,6 @@ const StudyMaterials = () => {
     const observerRef = useRef<IntersectionObserver | null>(null);
     const requestIdRef = useRef(0);
     
-    // Cache for contributor data to avoid repeated API calls
-    const contributorsCache = useRef<Map<string, { full_name: string; email: string }>>(new Map());
-
     const [totalCounts, setTotalCounts] = useState({ book: 0, note: 0, pdf: 0 });
 
     const [filterLevel, setFilterLevel] = useState('');
@@ -195,57 +193,10 @@ const StudyMaterials = () => {
 
     const isFiltered = !!(filterLevel || filterSemester || filterCourse || filterType);
 
-    /**
-     * Fetches contributor names and enriches materials with user data.
-     * Uses caching to prevent redundant API calls and merges data in a single state update.
-     */
-    const enrichWithContributors = useCallback(async (fetchedMaterials: StudyMaterial[]) => {
-        const uploaderIds = Array.from(new Set(fetchedMaterials.map(m => m.uploader_id).filter((id): id is string => !!id)));
-        
-        if (uploaderIds.length === 0) {
-            return fetchedMaterials;
-        }
-
-        try {
-            // Check cache first
-            const cachedContributors = new Map(contributorsCache.current);
-            const uncachedIds = uploaderIds.filter(id => !cachedContributors.has(id));
-
-            // Fetch only uncached contributors
-            if (uncachedIds.length > 0) {
-                const response = await fetch(`${import.meta.env.VITE_API_URL || 'https://question-bank-app.onrender.com'}/api/contributors`);
-                if (!response.ok) throw new Error('Network response not ok');
-                
-                const usersData = await response.json();
-                const userMap = usersData.reduce((acc: Record<string, { full_name: string; email: string }>, user: { id: string; full_name: string; email: string }) => {
-                    if (user.id) {
-                        acc[user.id] = user;
-                        contributorsCache.current.set(user.id, user);
-                    }
-                    return acc;
-                }, {});
-
-                // Merge cached and newly fetched
-                uncachedIds.forEach(id => {
-                    if (userMap[id]) {
-                        cachedContributors.set(id, userMap[id]);
-                    }
-                });
-            }
-
-            // Enrich materials with contributor data in a single pass
-            return fetchedMaterials.map(m => ({
-                ...m,
-                users: m.uploader_id ? cachedContributors.get(m.uploader_id) || null : null
-            }));
-        } catch (err) {
-            console.error('[StudyMaterials] Failed to fetch contributors:', err);
-            // Return materials without contributor data rather than failing completely
-            return fetchedMaterials.map(m => ({
-                ...m,
-                users: m.uploader_id ? contributorsCache.current.get(m.uploader_id) || null : null
-            }));
-        }
+    /** Adds uploader names from the shared contributor list (cached across pages and visits). */
+    const enrichWithContributors = useCallback(async (fetched: StudyMaterial[]): Promise<StudyMaterial[]> => {
+        const contributors = await fetchContributors().catch(() => []);
+        return fetched.map(m => ({ ...m, uploaderName: findContributor(contributors, m.uploader_id)?.full_name ?? undefined }));
     }, []);
 
     const fetchMaterials = useCallback(async (pageNum: number, isReset = false) => {

@@ -77,8 +77,49 @@ const cleanupInterval = setInterval(pruneRateLimitMap, CLEANUP_INTERVAL_MS);
 // Prevent interval from keeping process alive
 cleanupInterval.unref();
 
+/**
+ * Real client IP. Render sits behind Cloudflare, which always overwrites cf-connecting-ip, so a
+ * client cannot forge it. x-forwarded-for can be forged and is only a fallback.
+ */
+const clientIp = (req: Request): string =>
+  req.header('cf-connecting-ip')?.trim() ||
+  req.header('x-forwarded-for')?.split(',')[0]?.trim() ||
+  req.ip ||
+  'unknown';
+
+/** Small per-IP limiter for expensive or write endpoints. */
+const createLimiter = (max: number, windowMs: number, message: string) => {
+  const hits = new Map<string, { count: number; resetAt: number }>();
+  setInterval(() => {
+    const now = Date.now();
+    for (const [ip, hit] of hits) if (now > hit.resetAt) hits.delete(ip);
+  }, 10 * 60 * 1000).unref();
+
+  return (req: Request, res: Response, next: NextFunction): void => {
+    const ip = clientIp(req);
+    const now = Date.now();
+    const hit = hits.get(ip);
+    if (!hit || now > hit.resetAt) {
+      hits.set(ip, { count: 1, resetAt: now + windowMs });
+      next();
+      return;
+    }
+    if (hit.count >= max) {
+      res.set('Retry-After', String(Math.ceil((hit.resetAt - now) / 1000)));
+      res.status(429).json({ error: message });
+      return;
+    }
+    hit.count += 1;
+    next();
+  };
+};
+
+// Hourly, not daily: students on campus Wi-Fi share one IP address.
+export const aiRateLimit = createLimiter(20, 60 * 60 * 1000, 'Too many AI questions from this network. Please try again in a while.');
+export const feedbackRateLimit = createLimiter(5, 60 * 60 * 1000, 'Too many messages. Please try again later.');
+
 export const basicRateLimit = (req: Request, res: Response, next: NextFunction): void => {
-  const ip = req.header('x-forwarded-for')?.split(',')[0]?.trim() || req.ip || 'unknown';
+  const ip = clientIp(req);
   const now = Date.now();
   const current = requestCounts.get(ip);
 
@@ -144,6 +185,15 @@ export const requireAuth = async (req: Request, res: Response, next: NextFunctio
     const msg = err instanceof Error ? err.message : 'Authentication middleware failed.';
     res.status(500).json({ error: msg });
   }
+};
+
+/** Uploading is for admins and collectors, matching the /upload route guard in the frontend. */
+export const requireUploader = (req: Request, res: Response, next: NextFunction): void => {
+  if (!['admin', 'collector'].includes((req as AuthenticatedRequest).userRole)) {
+    res.status(403).json({ error: 'Collector privileges required.' });
+    return;
+  }
+  next();
 };
 
 export const requireAdmin = (req: Request, res: Response, next: NextFunction): void => {

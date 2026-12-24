@@ -1,0 +1,33 @@
+/// <reference types="node" />
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { buildExamContext, findCourse } from '../src/lib/examContext';
+
+const AEC = 'Agricultural Economics';
+const courses = [
+  { faculty: AEC, course_name: 'Micro Economics-I', course_code: 'AECO 105' },
+  { faculty: AEC, course_name: 'Micro Economics-II', course_code: 'AECO 203' },
+  { faculty: 'Agriculture', course_name: 'Olericulture', course_code: 'HORT 305' },
+];
+const name = (texts: string[]) => findCourse(texts, courses, AEC)?.course_name;
+
+test('finds the course by name or code', () => {
+  assert.equal(name(['micro economics ii te kon chapter important?']), 'Micro Economics-II');
+  assert.equal(name(['Micro Economics-I question']), 'Micro Economics-I');
+  assert.equal(name(['AECO-203 er question dao']), 'Micro Economics-II');
+  assert.equal(name(['aeco203']), 'Micro Economics-II');
+});
+
+test('newest text wins, other faculties are a fallback, unknown courses do not match', () => {
+  assert.equal(name(['ar kon chapter?', 'Micro Economics-I']), 'Micro Economics-I');
+  assert.equal(name(['hort 305 e ki ki asche?']), 'Olericulture');
+  assert.equal(name(['ento 275 e ki ki asche?']), undefined);
+  assert.equal(name(['hello']), undefined);
+});
+
+test('context stays inside the size limit and shows missing years', () => {
+  const papers = Array.from({ length: 20 }, () => ({ question_type: 'Theory', exam_year: null, body: 'x'.repeat(6000) }));
+  const text = buildExamContext('Micro Economics-I', papers);
+  assert.ok(text.length < 11500);
+  assert.match(text, /year: not printed/);
+});

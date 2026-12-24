@@ -85,4 +85,18 @@
     <priority>0.8</priority>
   </url>
 
+  <url>
+    <loc>https://sau-eco-qstns.vercel.app/cgpa-calculator</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+
+  <url>
+    <loc>https://sau-eco-qstns.vercel.app/study-planner</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+
 </urlset>

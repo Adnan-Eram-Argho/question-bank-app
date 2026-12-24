@@ -67,3 +67,17 @@ Accessibility
    call can take up to ~60s. Not a bug. Retry once before investigating.
 5. **README.md — "Notes for AI Coding Agents"** is the long version of these
    rules with root causes. Read it for full context.
+
+## Free-tier rules (added 2026-12-24 — details in docs/FREE_TIER_GUIDE.md)
+
+1. **Egress:** the live app has only 5 GB of Supabase egress a month and has gone over it before. Show
+   question images only through `CdnImage`. Never write a script or test that downloads images in bulk.
+   Test with a mock server or local images.
+2. **Image sizes** in `src/lib/imageUrl.ts` and `frontend/vercel.json` must match.
+3. **Question filters live in the URL only.** Never mirror them into state with reset effects.
+4. **AI models come from env** (`AI_TEXT_MODELS`, `AI_VISION_MODELS`). Groq retires models often.
+5. **New database features must work before their SQL is run.** SQL files go in `backend/db/`, add only.
+6. **Text on `bg-brand-*` uses `text-on-brand`**, not `text-white` (unreadable in dark mode).
+7. **Contributor matching** lives in `src/lib/contributors.ts`: `uploaded_by` is an email,
+   `study_materials.uploader_id` is an id.
+8. Bump `VERSION` in `public/sw.js` when its caching changes.

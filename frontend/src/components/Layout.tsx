@@ -50,7 +50,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
             >
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center relative">
                     <Link to="/" onClick={closeMobileMenu} className="inline-flex items-center gap-2 text-xl font-semibold text-brand-primary hover:opacity-80 transition-opacity whitespace-nowrap shrink-0">
-                        <img src="/sau-logo.png" alt="SAU crest" className="h-7 w-7 object-contain" />
+                        <img src="/sau-logo-small.webp" alt="SAU crest" className="h-7 w-7 object-contain" />
                         SAU Q-Bank
                     </Link>
 
@@ -146,11 +146,15 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                             Cover Page
                             <motion.span className="absolute -bottom-1 left-0 w-full h-px bg-brand-primary origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-300 ease-out" />
                         </Link>
+                        <Link to="/saved" className="relative group inline-flex min-h-11 items-center px-1 text-sm font-semibold text-text-primary hover:text-brand-primary transition-colors whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2">
+                            Saved
+                            <motion.span className="absolute -bottom-1 left-0 w-full h-px bg-brand-primary origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-300 ease-out" />
+                        </Link>
 
                         {user ? (
                             <>
                                 {(role === 'admin' || role === 'collector') && (
-                                    <Link to="/upload" className="inline-flex min-h-11 items-center bg-brand-primary hover:opacity-90 text-white px-4 py-2 rounded-md text-sm font-semibold transition-colors whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2">
+                                    <Link to="/upload" className="inline-flex min-h-11 items-center bg-brand-primary hover:opacity-90 text-on-brand px-4 py-2 rounded-md text-sm font-semibold transition-colors whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2">
                                         + Upload
                                     </Link>
                                 )}
@@ -175,7 +179,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                                 </button>
                             </>
                         ) : (
-                            <Link to="/login" className="inline-flex min-h-11 items-center bg-brand-primary text-white hover:opacity-90 px-5 py-2 rounded-md text-sm font-semibold transition-colors whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2">
+                            <Link to="/login" className="inline-flex min-h-11 items-center bg-brand-primary text-on-brand hover:opacity-90 px-5 py-2 rounded-md text-sm font-semibold transition-colors whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2">
                                 Login
                             </Link>
                         )}
@@ -245,6 +249,15 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                             <Link to="/sau-assignment-cover-page" onClick={closeMobileMenu} className="flex min-h-11 items-center text-left w-full px-3 py-3 rounded-md text-base font-medium text-text-primary hover:bg-surface-canvas hover:text-brand-primary transition-colors">
                                 Cover Page
                             </Link>
+                            <Link to="/saved" onClick={closeMobileMenu} className="flex min-h-11 items-center text-left w-full px-3 py-3 rounded-md text-base font-medium text-text-primary hover:bg-surface-canvas hover:text-brand-primary transition-colors">
+                                Saved Questions
+                            </Link>
+                            <Link to="/cgpa-calculator" onClick={closeMobileMenu} className="flex min-h-11 items-center text-left w-full px-3 py-3 rounded-md text-base font-medium text-text-primary hover:bg-surface-canvas hover:text-brand-primary transition-colors">
+                                CGPA Calculator
+                            </Link>
+                            <Link to="/study-planner" onClick={closeMobileMenu} className="flex min-h-11 items-center text-left w-full px-3 py-3 rounded-md text-base font-medium text-text-primary hover:bg-surface-canvas hover:text-brand-primary transition-colors">
+                                Study Planner
+                            </Link>
 
                             {user ? (
                                 <>
@@ -273,7 +286,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                                 </>
                             ) : (
                                 <div className="pt-2">
-                                    <Link to="/login" onClick={closeMobileMenu} className="flex min-h-11 w-full items-center justify-center text-center bg-brand-primary text-white px-5 py-3 rounded-md text-base font-semibold hover:opacity-90 transition-colors">
+                                    <Link to="/login" onClick={closeMobileMenu} className="flex min-h-11 w-full items-center justify-center text-center bg-brand-primary text-on-brand px-5 py-3 rounded-md text-base font-semibold hover:opacity-90 transition-colors">
                                         Login
                                     </Link>
                                 </div>
@@ -315,6 +328,21 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                                 <li>
                                     <Link to="/study-materials" className="text-sm text-text-muted hover:text-brand-primary transition-colors">
                                         Study Materials
+                                    </Link>
+                                </li>
+                                <li>
+                                    <Link to="/saved" className="text-sm text-text-muted hover:text-brand-primary transition-colors">
+                                        Saved Questions
+                                    </Link>
+                                </li>
+                                <li>
+                                    <Link to="/cgpa-calculator" className="text-sm text-text-muted hover:text-brand-primary transition-colors">
+                                        CGPA Calculator
+                                    </Link>
+                                </li>
+                                <li>
+                                    <Link to="/study-planner" className="text-sm text-text-muted hover:text-brand-primary transition-colors">
+                                        Study Planner
                                     </Link>
                                 </li>
                                 <li>

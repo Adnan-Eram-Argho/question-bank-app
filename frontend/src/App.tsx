@@ -1,32 +1,41 @@
+import { lazy, Suspense } from 'react';
 import type { ReactNode } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { FacultyProvider } from './context/FacultyContext';
 import Layout from './components/Layout';
-import Login from './components/Login';
-import AdminDashboard from './components/AdminDashboard';
-import UploadQuestion from './components/UploadQuestion';
-import QuestionList from './components/QuestionList';
-import StudyMaterials from './components/StudyMaterials';
-import Developer from './components/Developer';
-import Contributors from './components/Contributors';
-import Profile from './components/Profile';
 import AnimatedBackground from './components/AnimatedBackground';
 import AlumniBetaBanner from './components/AlumniBetaBanner';
 import PageTransition from './components/PageTransition';
 import Homepage from './components/Homepage';
-import SAUQuestionBankPDF from './pages/SAUQuestionBankPDF';
-import SAUEconomicsQuestion from './pages/SAUEconomicsQuestion';
-import SAUAgricultureQuestion from './pages/SAUAgricultureQuestion';
-import SAUASVMQuestion from './pages/SAUASVMQuestion';
-import SAUNotes from './pages/SAUNotes';
-import SAUAdmissionPreparation from './pages/SAUAdmissionPreparation';
-import SAUCoverPageGenerator from './pages/SAUCoverPageGenerator';
 
-// New addition: Analytics for production monitoring
+// Analytics for production monitoring
 import { Analytics } from '@vercel/analytics/react';
 import { Toaster } from 'react-hot-toast';
+
+// Each page is its own chunk, so a visitor downloads only what they open.
+const Login = lazy(() => import('./components/Login'));
+const AdminDashboard = lazy(() => import('./components/AdminDashboard'));
+const UploadQuestion = lazy(() => import('./components/UploadQuestion'));
+const QuestionList = lazy(() => import('./components/QuestionList'));
+const StudyMaterials = lazy(() => import('./components/StudyMaterials'));
+const Developer = lazy(() => import('./components/Developer'));
+const Contributors = lazy(() => import('./components/Contributors'));
+const Profile = lazy(() => import('./components/Profile'));
+const SAUQuestionBankPDF = lazy(() => import('./pages/SAUQuestionBankPDF'));
+const SAUEconomicsQuestion = lazy(() => import('./pages/SAUEconomicsQuestion'));
+const SAUAgricultureQuestion = lazy(() => import('./pages/SAUAgricultureQuestion'));
+const SAUASVMQuestion = lazy(() => import('./pages/SAUASVMQuestion'));
+const SAUNotes = lazy(() => import('./pages/SAUNotes'));
+const SAUAdmissionPreparation = lazy(() => import('./pages/SAUAdmissionPreparation'));
+const SAUCoverPageGenerator = lazy(() => import('./pages/SAUCoverPageGenerator'));
+const SavedQuestions = lazy(() => import('./pages/SavedQuestions'));
+const CgpaCalculator = lazy(() => import('./pages/CgpaCalculator'));
+const StudyPlanner = lazy(() => import('./pages/StudyPlanner'));
+const NotFound = lazy(() => import('./pages/NotFound'));
+
+const PageLoader = () => <div role="status" className="p-10 text-center text-text-muted">Loading</div>;
 
 const ProtectedRoute = ({ children, allowedRoles }: { children: ReactNode, allowedRoles: string[] }) => {
   const { user, role, loading } = useAuth();
@@ -48,6 +57,7 @@ function App() {
             <AlumniBetaBanner />
             <Layout>
               <PageTransition>
+                <Suspense fallback={<PageLoader />}>
                 <Routes>
                   <Route path="/" element={<Homepage />} />
                   <Route path="/questions" element={<QuestionList />} />
@@ -94,7 +104,12 @@ function App() {
                 
                   <Route path="/developer" element={<Developer />} />
                   <Route path="/contributors" element={<Contributors />} />
+                  <Route path="/saved" element={<SavedQuestions />} />
+                  <Route path="/cgpa-calculator" element={<CgpaCalculator />} />
+                  <Route path="/study-planner" element={<StudyPlanner />} />
+                  <Route path="*" element={<NotFound />} />
                 </Routes>
+                </Suspense>
               </PageTransition>
             </Layout>
 

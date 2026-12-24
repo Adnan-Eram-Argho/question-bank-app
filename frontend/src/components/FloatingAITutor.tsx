@@ -4,6 +4,9 @@ import { supabase } from '../lib/supabaseClient';
 import { useFaculty } from '../context/FacultyContext';
 import { SparkleIcon, SendIcon, CloseIcon } from './icons';
 import { courseData } from '../data';
+import { API_URL } from '../lib/api';
+import { ASK_AI_EVENT } from '../lib/questions';
+import type { AskAIDetail } from '../lib/questions';
 
 interface Message {
     id: number;
@@ -11,7 +14,6 @@ interface Message {
     text: string;
 }
 
-const API_URL = import.meta.env.VITE_API_URL || 'https://question-bank-app.onrender.com';
 
 // Valid faculties whitelist (must match backend)
 const VALID_FACULTIES = Object.keys(courseData);
@@ -48,6 +50,7 @@ const FloatingAITutor = () => {
     const [isOpen, setIsOpen] = useState(false);
     const [messages, setMessages] = useState<Message[]>([WELCOME_MESSAGE]);
     const [input, setInput] = useState('');
+    const [attached, setAttached] = useState<string[]>([]);
     const [isLoading, setIsLoading] = useState(false);
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -62,6 +65,18 @@ const FloatingAITutor = () => {
             window.history.replaceState({}, '', window.location.pathname);
         }
     }, [location.search]);
+
+    // "Ask AI" on a question paper opens the chat with that paper attached. The student presses send.
+    useEffect(() => {
+        const onAsk = (event: Event) => {
+            const { images, prompt } = (event as CustomEvent<AskAIDetail>).detail;
+            setAttached(images);
+            setInput(prompt);
+            setIsOpen(true);
+        };
+        window.addEventListener(ASK_AI_EVENT, onAsk);
+        return () => window.removeEventListener(ASK_AI_EVENT, onAsk);
+    }, []);
 
     // Auto-scroll to bottom on new messages
     useEffect(() => {
@@ -79,6 +94,7 @@ const FloatingAITutor = () => {
     const buildHistory = (): { role: 'user' | 'assistant'; text: string }[] => {
         return messages
             .filter((m) => m.id !== 0) // skip static welcome message
+            .slice(-8) // the server keeps the last 8 turns
             .map((m) => ({
                 role: m.role === 'model' ? 'assistant' : 'user' as 'user' | 'assistant',
                 text: m.text,
@@ -109,6 +125,8 @@ const FloatingAITutor = () => {
 
         setMessages((prev) => [...prev, userMessage]);
         setInput('');
+        const images = attached;
+        setAttached([]);
         setIsLoading(true);
 
         try {
@@ -131,7 +149,8 @@ const FloatingAITutor = () => {
                 body: JSON.stringify({
                     message: trimmed,
                     history: buildHistory(),
-                    images: [], // extend here to pass question image URLs if needed
+                    images,
+                    course: new URLSearchParams(location.search).get('course') ?? undefined,
                     faculty: validatedFaculty,
                 }),
             });
@@ -187,7 +206,7 @@ const FloatingAITutor = () => {
                 `}
             >
                 {/* Header */}
-                <div className="flex items-center justify-between px-4 py-3 bg-brand-primary text-white flex-shrink-0">
+                <div className="flex items-center justify-between px-4 py-3 bg-brand-primary text-on-brand flex-shrink-0">
                     <div className="flex items-center gap-2.5">
                         <div className="w-8 h-8 bg-surface-card/20 rounded-full flex items-center justify-center">
                             <SparkleIcon />
@@ -214,14 +233,14 @@ const FloatingAITutor = () => {
                             className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
                         >
                             {msg.role === 'model' && (
-                                <div className="w-7 h-7 rounded-full bg-brand-primary flex items-center justify-center text-white text-xs font-semibold mr-2 flex-shrink-0 mt-0.5">
+                                <div className="w-7 h-7 rounded-full bg-brand-primary flex items-center justify-center text-on-brand text-xs font-semibold mr-2 flex-shrink-0 mt-0.5">
                                     AI
                                 </div>
                             )}
                             <div
-                            className={`max-w-[80%] px-3.5 py-2.5 rounded-lg text-sm leading-relaxed whitespace-pre-wrap
+                            className={`max-w-[80%] px-3.5 py-2.5 rounded-lg text-sm leading-relaxed whitespace-pre-wrap break-words
                                     ${msg.role === 'user'
-                                        ? 'bg-brand-primary text-white rounded-tr-md'
+                                        ? 'bg-brand-primary text-on-brand rounded-tr-md'
                                         : 'bg-surface-canvas bg-surface-card text-text-primary rounded-tl-sm border border-border-subtle/50'
                                     }
                                 `}
@@ -233,7 +252,7 @@ const FloatingAITutor = () => {
 
                     {isLoading && (
                         <div className="flex justify-start">
-                            <div className="w-7 h-7 rounded-full bg-brand-primary flex items-center justify-center text-white text-xs font-semibold mr-2 flex-shrink-0 mt-0.5">
+                            <div className="w-7 h-7 rounded-full bg-brand-primary flex items-center justify-center text-on-brand text-xs font-semibold mr-2 flex-shrink-0 mt-0.5">
                                 AI
                             </div>
                             <div className="bg-surface-canvas rounded-lg border border-border-subtle">
@@ -246,6 +265,12 @@ const FloatingAITutor = () => {
 
                 {/* Input area */}
                 <div className="px-3 py-3 border-t border-border-subtle bg-surface-card flex-shrink-0">
+                    {attached.length > 0 && (
+                        <div className="mb-2 flex items-center justify-between rounded-md border border-border-subtle pl-3 text-sm text-text-primary">
+                            Question paper attached ({attached.length} {attached.length === 1 ? 'page' : 'pages'})
+                            <button type="button" onClick={() => setAttached([])} aria-label="Remove attached question paper" className="inline-flex h-11 w-11 items-center justify-center rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"><CloseIcon className="h-4 w-4" /></button>
+                        </div>
+                    )}
                     <div className="flex items-end gap-2 bg-surface-canvas border border-border-subtle rounded-md px-3 py-2">
                         <textarea
                             ref={inputRef}
@@ -267,7 +292,7 @@ const FloatingAITutor = () => {
                             onClick={handleSend}
                             disabled={!input.trim() || isLoading}
                             id="ai-tutor-send-btn"
-                            className="flex-shrink-0 min-h-11 min-w-11 bg-brand-primary hover:opacity-90 disabled:bg-text-muted text-white rounded-md flex items-center justify-center transition-colors disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2"
+                            className="flex-shrink-0 min-h-11 min-w-11 bg-brand-primary hover:opacity-90 disabled:bg-text-muted text-on-brand rounded-md flex items-center justify-center transition-colors disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2"
                             aria-label="Send message"
                         >
                             <SendIcon />
@@ -285,7 +310,7 @@ const FloatingAITutor = () => {
                 id="ai-tutor-toggle-btn"
                 aria-label={isOpen ? 'Close AI Tutor' : 'Open AI Tutor'}
                 className={`fixed bottom-36 sm:bottom-16 right-4 sm:right-6 z-50 w-14 h-14 rounded-full border border-brand-primary bg-brand-primary
-                    text-white flex items-center justify-center
+                    text-on-brand flex items-center justify-center
                     transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2
                     ${isOpen ? 'rotate-0' : 'rotate-0'}
                 `}

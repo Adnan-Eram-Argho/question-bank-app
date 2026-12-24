@@ -10,6 +10,7 @@
   --brand-secondary: 139 94 20;
   --text-primary: 17 28 19;
   --text-muted: 75 94 79;
+  --on-brand: 255 255 255;
 }
 
 .dark {
@@ -20,6 +21,7 @@
   --brand-secondary: 251 191 36;
   --text-primary: 240 253 244;
   --text-muted: 155 176 160;
+  --on-brand: 13 20 15;
 }
 
 @layer base {

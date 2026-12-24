@@ -21,7 +21,7 @@ interface FacultyContextType {
 const FacultyContext = createContext<FacultyContextType | undefined>(undefined);
 
 export const FacultyProvider = ({ children }: { children: ReactNode }) => {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   
   // Initialize faculty from localStorage or default (URL will be handled by useEffect)
   const [activeFaculty, setActiveFaculty] = useState<string>(() => {
@@ -39,27 +39,16 @@ export const FacultyProvider = ({ children }: { children: ReactNode }) => {
     return 'Agricultural Economics';
   });
 
-  // Sync faculty from URL parameters (runs on mount AND when URL changes)
-  useEffect(() => {
-    const urlFaculty = searchParams.get('faculty');
-    if (urlFaculty) {
-      const trimmed = urlFaculty.trim();
-      // Check if it's a short code first
-      const mappedFaculty = FACULTY_CODE_MAP[trimmed];
-      const newFaculty = mappedFaculty && VALID_FACULTIES.includes(mappedFaculty) 
-        ? mappedFaculty 
-        : VALID_FACULTIES.includes(trimmed) 
-          ? trimmed 
-          : null;
-      
-      // Only update if different from current faculty to prevent unnecessary re-renders
-      if (newFaculty && newFaculty !== activeFaculty) {
-        setActiveFaculty(newFaculty);
-      } else if (!newFaculty) {
-        console.warn(`[FacultyContext] Invalid faculty in URL: "${trimmed}". Keeping current faculty.`);
-      }
-    }
-  }, [searchParams, activeFaculty]); // Re-run when URL params change
+  // Follow ?faculty= in the URL, but only when that value changes. Otherwise a link that carries a
+  // faculty would keep overriding the faculty the student picks in the menu.
+  const urlValue = searchParams.get('faculty')?.trim() ?? '';
+  const mappedUrl = FACULTY_CODE_MAP[urlValue] ?? urlValue;
+  const urlFaculty = VALID_FACULTIES.includes(mappedUrl) ? mappedUrl : null;
+  const [seenUrlFaculty, setSeenUrlFaculty] = useState<string | null>(null);
+  if (urlFaculty !== seenUrlFaculty) {
+    setSeenUrlFaculty(urlFaculty);
+    if (urlFaculty) setActiveFaculty(urlFaculty);
+  }
 
   useEffect(() => {
     // Only save to localStorage if it's a validated faculty
@@ -79,6 +68,11 @@ export const FacultyProvider = ({ children }: { children: ReactNode }) => {
         if (mappedFaculty !== activeFaculty) {
           setActiveFaculty(mappedFaculty);
         }
+        if (searchParams.has('faculty')) {
+          const next = new URLSearchParams(searchParams);
+          next.set('faculty', mappedFaculty);
+          setSearchParams(next, { replace: true });
+        }
       } else {
         console.error(`[FacultyContext] Invalid faculty attempted: "${trimmed}". Must be one of: ${VALID_FACULTIES.join(', ')}`);
       }
@@ -92,6 +86,7 @@ export const FacultyProvider = ({ children }: { children: ReactNode }) => {
   );
 };
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useFaculty = () => {
   const context = useContext(FacultyContext);
   if (context === undefined) {

@@ -84,7 +84,7 @@ The platform supports **3 faculties** with comprehensive course mappings across 
 | **Backend** | Node.js, Express, TypeScript | Express 5.2.1, Node v18+ |
 | **Database & Auth** | Supabase (PostgreSQL + Auth) | supabase-js 2.100.1 |
 | **Image Storage** | Supabase Storage | `agri-resources` bucket with public access |
-| **AI Tutor** | Groq SDK | groq-sdk 1.1.2 (Llama 3.3 70B: llama-3.3-70b-versatile) |
+| **AI Tutor** | Groq SDK | groq-sdk 1.1.2 (models set by `AI_TEXT_MODELS` / `AI_VISION_MODELS`, default `openai/gpt-oss-120b`) |
 | **File Upload** | Multer | multer 2.1.1 (memory storage, uploads to Supabase Storage) |
 | **Image Processing** | Sharp | sharp 0.34.x (automatic WebP conversion with quality optimization) |
 | **Document Export** | docx, file-saver | docx 9.11.0, file-saver 2.x (browser-only DOCX generation + download) |
@@ -98,10 +98,12 @@ The platform supports **3 faculties** with comprehensive course mappings across 
 
 ## ✨ Key Features
 
+> **New in December 2026:** course search, saved questions, question viewer, PDF download, CGPA calculator, study planner, offline app, "Ask AI" on a paper and past-paper knowledge for the tutor. Setup, free-tier limits, egress rules and troubleshooting are in **[docs/FREE_TIER_GUIDE.md](docs/FREE_TIER_GUIDE.md)**.
+
 - **🌐 Multi-Faculty Architecture** — Seamlessly switch across 3 faculties (Agricultural Economics, Agriculture, ASVM) to access domain-specific study environments with up to 5 academic levels per faculty.
 - **📖 Question Bank** — Browse and filter previous-year exam papers by Faculty, Level, Semester, Course, and Type. Supports multi-image uploads (up to 2 images per question, 5MB each) stored in Supabase Storage, with drag-and-drop, paste (Ctrl+V), and instant preview. **Smart loading logic**: requires complete filter selection (Level + Semester + Course) to load any questions, preventing database strain and providing helpful guidance messages when filters are empty or partially selected.
 - **📚 Study Materials Library** — A unified resource hub for Books, Notes, and General PDFs. Supports URL-synced type filters (`?type=book`), infinite scroll pagination (batches of 9), real-time type counts, and asynchronous contributor profile resolution with intelligent in-memory caching (~60% API call reduction).
-- **🤖 Context-Aware AI Tutor** — Domain-locked Groq-powered chat assistant (Llama 3.3 70B: llama-3.3-70b-versatile) that dynamically generates faculty-specific system prompts at request time, with image analysis (up to 5 image URLs per message, max 2000 chars), robust error handling, strict domain guardrails, and prompt injection protection via whitelist validation.
+- **🤖 Context-Aware AI Tutor** — Domain-locked Groq-powered chat assistant (models set by `AI_TEXT_MODELS` / `AI_VISION_MODELS`, default `openai/gpt-oss-120b`) that dynamically generates faculty-specific system prompts at request time, with image analysis (up to 2 pages per message, max 2000 chars), robust error handling, strict domain guardrails, and prompt injection protection via whitelist validation.
 - **✨ Premium UI & Animations** — High-performance unified scroll reveals, custom canvas-based Framer Motion hero particles, interactive floating badges, smooth page transitions, and micro-interaction hover effects throughout.
 - 🎨 **Unified Design System** — 7 design tokens as CSS variables (light + dark) mapped in `tailwind.config.js`; flat bordered surfaces (borders-over-shadows), 2 border radii, Inter + Noto Sans Bengali typography, typed SVG icons (`icons.tsx`) instead of emoji, focus-visible rings, 44px touch targets, and `useReducedMotion()`-aware animations.
 - **🔐 Role-Based Access Control** — Supabase Auth with `admin` and `collector` roles. Optimized auth flow with race condition prevention using `useRef` to track latest user ID, redundant DB queries removed for instant logins, and secure profile updates with atomic operations.
@@ -707,13 +709,14 @@ Local `.env` files are gitignored — local values never reach production.
 ## 🗺️ Roadmap
 
 ### Planned Features
-- [ ] **Search Bar** — Full-text search across question papers and study materials using PostgreSQL `tsvector`
+- [x] **Course Search** — by course name, in the browser (2026-12-24)
+- [ ] **Full-text Search** — inside question papers, using the text in `question_texts`
 - [ ] **PDF Preview** — In-app preview for uploaded Drive PDFs before downloading (Google Docs Viewer integration)
-- [ ] **Bookmark System** — Allow students to save favourite resources with Supabase many-to-many relationship table
+- [x] **Bookmarks** — saved on the device, no login (2026-12-24)
 - [ ] **Mobile App** — React Native companion app for offline access with local SQLite caching
 - [ ] **Notifications** — Email/push alerts via Supabase Edge Functions when new materials are uploaded for followed courses
 - [ ] **Analytics Dashboard** — View download counts, popular resources, and user engagement metrics for admins
-- [ ] **Export to PDF** — Generate downloadable PDF compilations of selected questions
+- [x] **Export to PDF** — one question or all shown questions (2026-12-24)
 - [ ] **Comment System** — Allow students to ask questions about specific resources
 
 ### Completed Milestones

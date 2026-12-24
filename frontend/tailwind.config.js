@@ -15,6 +15,7 @@ export default {
         'brand-secondary': 'rgb(var(--brand-secondary) / <alpha-value>)',
         'text-primary': 'rgb(var(--text-primary) / <alpha-value>)',
         'text-muted': 'rgb(var(--text-muted) / <alpha-value>)',
+        'on-brand': 'rgb(var(--on-brand) / <alpha-value>)',
         // Agri Green (Premium Natural Leaf) - Primary
         primary: {
           50: '#f1f8f3',

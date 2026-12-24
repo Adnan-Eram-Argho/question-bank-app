@@ -138,7 +138,7 @@ const FAQ: React.FC<FAQProps> = ({ items, title = "Frequently Asked Questions" }
                         </p>
                         <Link
                             to="/?ai-tutor=open"
-                            className="inline-flex min-h-11 items-center gap-2 px-8 py-3 bg-brand-primary hover:opacity-90 text-white font-semibold rounded-md transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2"
+                            className="inline-flex min-h-11 items-center gap-2 px-8 py-3 bg-brand-primary hover:opacity-90 text-on-brand font-semibold rounded-md transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2"
                         >
                             <svg
                                 className="w-5 h-5"

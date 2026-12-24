@@ -57,6 +57,8 @@ export const uploadToSupabase = async (
       .from(BUCKET_NAME)
       .upload(webpFileName, webpBuffer, {
         contentType: 'image/webp',
+        // File names are unique and never rewritten, so browsers and CDNs may keep them for a year.
+        cacheControl: '31536000',
         upsert: true,
       });
 

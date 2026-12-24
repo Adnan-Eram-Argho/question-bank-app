@@ -14,7 +14,7 @@ export default function AlumniBetaBanner() {
       role="region"
       aria-label="Alumni Beta Website Announcement"
       data-alumni-banner
-      className="fixed bottom-0 left-0 right-0 z-[9999] w-full bg-brand-primary text-white  border-t border-emerald-500/30 dark:border-emerald-500/20"
+      className="fixed bottom-0 left-0 right-0 z-[9999] w-full bg-brand-primary text-on-brand  border-t border-emerald-500/30 dark:border-emerald-500/20"
     >
       <div className="mx-auto flex max-h-[35vh] max-w-7xl flex-col gap-2 overflow-y-auto px-3 py-3 sm:max-h-none sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-4 sm:py-2.5">
         <p className="min-w-0 flex-1 text-xs leading-relaxed sm:text-sm">
@@ -33,7 +33,7 @@ export default function AlumniBetaBanner() {
             type="button"
             onClick={dismiss}
             aria-label="Close"
-            className="shrink-0 inline-flex items-center justify-center min-h-11 min-w-11 rounded-md text-white/80 hover:text-white hover:bg-surface-card/10 dark:hover:bg-black/20 text-xl font-semibold leading-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2"
+            className="shrink-0 inline-flex items-center justify-center min-h-11 min-w-11 rounded-md text-on-brand/80 hover:text-on-brand hover:bg-surface-card/10 dark:hover:bg-black/20 text-xl font-semibold leading-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2"
           >
             ×
           </button>

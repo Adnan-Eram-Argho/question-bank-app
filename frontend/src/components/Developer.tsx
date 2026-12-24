@@ -8,7 +8,7 @@ const DEV = {
   title: 'Full-Stack Developer & AI Engineer',
   subtitle: 'Building tools for SAU students and agricultural research',
 
-  avatarUrl: '/profile.png',
+  avatarUrl: '/profile.webp',
   avatarInitials: 'A',
 
   bio: [
@@ -248,7 +248,7 @@ const Developer = () => {
             </div>
 
             <a href={DEV.portfolio} target="_blank" rel="noreferrer"
-              className="mt-6 inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-brand-primary text-white text-sm font-semibold  shadow-green-500/20  hover:shadow-green-500/30  transition-all">
+              className="mt-6 inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-brand-primary text-on-brand text-sm font-semibold  shadow-green-500/20  hover:shadow-green-500/30  transition-all">
               View my full portfolio
               <IconExternal />
             </a>

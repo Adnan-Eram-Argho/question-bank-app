@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "nodemon --ext ts,js src/index.ts",
     "build": "tsc",
-    "start": "node dist/index.js"
+    "start": "node dist/index.js",
+    "test": "node --require ts-node/register --test test/aiInput.test.ts test/examContext.test.ts",
+    "knowledge": "ts-node src/scripts/build-exam-knowledge.ts"
   },
   "keywords": [],
   "author": "",
@@ -20,7 +22,7 @@
     "express": "^5.2.1",
     "groq-sdk": "^1.1.2",
     "multer": "^2.1.1",
-    "sharp": "^0.34.5",
+    "sharp": "^0.35.6",
     "streamifier": "^0.1.1"
   },
   "devDependencies": {

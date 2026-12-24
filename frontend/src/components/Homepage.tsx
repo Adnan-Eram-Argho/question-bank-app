@@ -4,8 +4,9 @@ import { useFaculty } from '../context/FacultyContext';
 import SEO from './SEO';
 import { seoConfig } from '../lib/seoConfig';
 import FAQ from './FAQ';
+import CourseSearch from './CourseSearch';
 import { homepageFAQs } from '../lib/faqData';
-import { AcademicCapIcon, ArrowRightIcon, BookOpenIcon, DocumentTextIcon, RefreshIcon, UsersIcon } from './icons';
+import { AcademicCapIcon, ArrowRightIcon, BookOpenIcon, CalculatorIcon, CalendarIcon, DocumentTextIcon, RefreshIcon, UsersIcon } from './icons';
 
 const Homepage = () => {
     const { activeFaculty } = useFaculty();
@@ -45,6 +46,8 @@ const Homepage = () => {
                             Access previous year questions, study materials, and get instant help from our AI tutor — built for Sher-e-Bangla Agricultural University students.
                         </motion.p>
 
+                        <div className="w-full max-w-xl"><CourseSearch /></div>
+
                         <motion.div
                             className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto justify-center items-center"
                             initial={{ opacity: 0, y: 20 }}
@@ -53,7 +56,7 @@ const Homepage = () => {
                         >
                             <Link
                                 to="/questions"
-                                className="w-full sm:w-auto inline-flex min-h-11 items-center justify-center gap-2 px-8 py-3 bg-brand-primary hover:opacity-90 text-white font-semibold rounded-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2"
+                                className="w-full sm:w-auto inline-flex min-h-11 items-center justify-center gap-2 px-8 py-3 bg-brand-primary hover:opacity-90 text-on-brand font-semibold rounded-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2"
                             >
                                 <BookOpenIcon className="h-5 w-5" />
                                 Browse Questions
@@ -61,7 +64,7 @@ const Homepage = () => {
 
                             <Link
                                 to="/study-materials"
-                                className="w-full sm:w-auto inline-flex min-h-11 items-center justify-center gap-2 px-8 py-3 bg-brand-secondary hover:opacity-90 text-white font-semibold rounded-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-secondary focus-visible:ring-offset-2"
+                                className="w-full sm:w-auto inline-flex min-h-11 items-center justify-center gap-2 px-8 py-3 bg-brand-secondary hover:opacity-90 text-on-brand font-semibold rounded-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-secondary focus-visible:ring-offset-2"
                             >
                                 <DocumentTextIcon className="h-5 w-5" />
                                 Get Study Materials
@@ -100,7 +103,7 @@ const Homepage = () => {
                             initial={{ opacity: 0, y: 10 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ duration: 0.5, delay: 0.45, ease: 'easeOut' }}
-                            className="mt-2"
+                            className="mt-2 flex flex-wrap justify-center gap-3"
                         >
                             <Link
                                 to="/sau-assignment-cover-page"
@@ -108,6 +111,20 @@ const Homepage = () => {
                             >
                                 <DocumentTextIcon className="h-4 w-4 text-brand-primary" />
                                 Free Cover Page Generator <ArrowRightIcon className="ml-1 h-4 w-4" />
+                            </Link>
+                            <Link
+                                to="/cgpa-calculator"
+                                className="inline-flex min-h-11 items-center gap-2 px-4 py-2 rounded-md bg-surface-card border border-border-subtle text-sm font-medium text-text-primary hover:border-brand-primary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2"
+                            >
+                                <CalculatorIcon className="h-4 w-4 text-brand-primary" />
+                                CGPA Calculator <ArrowRightIcon className="ml-1 h-4 w-4" />
+                            </Link>
+                            <Link
+                                to="/study-planner"
+                                className="inline-flex min-h-11 items-center gap-2 px-4 py-2 rounded-md bg-surface-card border border-border-subtle text-sm font-medium text-text-primary hover:border-brand-primary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2"
+                            >
+                                <CalendarIcon className="h-4 w-4 text-brand-primary" />
+                                Study Planner <ArrowRightIcon className="ml-1 h-4 w-4" />
                             </Link>
                         </motion.div>
 
