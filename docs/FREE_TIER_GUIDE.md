@@ -121,7 +121,7 @@ npm run knowledge -- --go                            # up to 40 papers, about 30
 | Saved and recently viewed (`/saved`) | `SavedQuestions.tsx`, `lib/localStore.ts` | on the device |
 | Question viewer: pages, zoom, swipe, share | `QuestionViewer.tsx` | - |
 | PDF of one question or all shown (max 30 pages) | `lib/pdf.ts` | made in the browser |
-| CGPA calculator (`/cgpa-calculator`) | `CgpaCalculator.tsx`, `lib/gpa.ts` | on the device |
+| CGPA calculator, fixed 4 levels x 2 semesters (`/cgpa-calculator`) | `CgpaCalculator.tsx`, `lib/gpa.ts` | on the device |
 | Exam countdown and checklist (`/study-planner`) | `StudyPlanner.tsx` | on the device |
 | AI mock test: 10 MCQs per course (`/mock-test`) | `MockTest.tsx`, `lib/mockTest.ts`, `routes/ai.ts` | shared by all for a day, in server memory |
 | Install as an app, open visited questions offline | `sw.js`, `manifest.webmanifest` | on the device |
