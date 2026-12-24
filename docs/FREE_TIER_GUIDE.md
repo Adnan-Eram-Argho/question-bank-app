@@ -17,7 +17,8 @@ Also done on 2026-12-24:
 - Student feedback and submissions are on (`VITE_ENABLE_FEEDBACK=true` in `frontend/.env.production`). To
   switch them off, set it to `false` and push. A value in the Vercel dashboard would override this file.
 
-**Still running:** filling the AI's past-paper knowledge, about 40 papers a day (section 4).
+**Still running:** filling the AI's past-paper knowledge, about 33 papers a day (33 of 446 done on
+2026-12-24). A daily scheduled task on the owner's computer does this (section 4).
 For a new Supabase project, run the three files in order; each is safe to run twice.
 
 After 003, a browser tab still running a version from before 2026-12-24 cannot load questions until it is
@@ -83,7 +84,7 @@ measurement. Check the real number in Supabase > Usage a few days after deployin
   and `unknownCodeNote` in `examContext.ts`.
 
 - Every university subject is in scope, not only the faculty's name: the Agricultural Economics papers include
-  Crop Protection-I (ENTO 257), Crop Protection-II (PLPA 325) and Poultry Science.
+  Crop Protection-I (ENTO 257 or ENTO 275), Crop Protection-II (PLPA 325 or PLPA 311) and Poultry Science.
 - New rows in `question_texts` reach the tutor within an hour. "2" and "II" in a course name mean the same.
 
 ### Past-paper knowledge (which year, which chapters are important)
@@ -102,10 +103,14 @@ npm run knowledge -- --go                            # up to 40 papers, about 30
 ```
 
 - Each image is downloaded once: about 65 MB in total for all papers.
-- The free Groq quota allows roughly 40 papers a day, so the whole archive takes about 11 runs. It stops
-  by itself at the limit and continues where it left off.
+- The first full day of the free Groq quota covered 33 papers, so the whole archive takes about 14 runs. It
+  stops by itself at the limit and continues where it left off.
+- **Daily run:** the scheduled task `sau-read-past-papers` in the Claude desktop app runs `--go` once a day
+  at about 10:12 on the owner's computer. The app must be open and the computer awake and online; a missed run
+  starts when the app is next opened. It pauses itself when nothing is left. If the task is lost, run the
+  `--go` command by hand once a day.
 - While it runs it shares the vision quota with "Ask AI" on papers. Normal chat uses other models.
-- New uploads are not read automatically. Run it again now and then.
+- New uploads are read by the daily run while it is active. After it pauses, run the command now and then.
 - OCR makes mistakes, mostly with handwriting and blurred photos. Correct rows in the `question_texts` table.
 
 ## 5. Features
