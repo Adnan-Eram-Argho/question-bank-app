@@ -259,9 +259,6 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                             <Link to="/study-planner" onClick={closeMobileMenu} className="flex min-h-11 items-center text-left w-full px-3 py-3 rounded-md text-base font-medium text-text-primary hover:bg-surface-canvas hover:text-brand-primary transition-colors">
                                 Study Planner
                             </Link>
-                            <Link to="/mock-test" onClick={closeMobileMenu} className="flex min-h-11 items-center text-left w-full px-3 py-3 rounded-md text-base font-medium text-text-primary hover:bg-surface-canvas hover:text-brand-primary transition-colors">
-                                Mock Test
-                            </Link>
                             {FEEDBACK_ENABLED && (
                             <Link to="/submit-paper" onClick={closeMobileMenu} className="flex min-h-11 items-center text-left w-full px-3 py-3 rounded-md text-base font-medium text-text-primary hover:bg-surface-canvas hover:text-brand-primary transition-colors">
                                 Send a Question Paper
@@ -352,11 +349,6 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                                 <li>
                                     <Link to="/study-planner" className="text-sm text-text-muted hover:text-brand-primary transition-colors">
                                         Study Planner
-                                    </Link>
-                                </li>
-                                <li>
-                                    <Link to="/mock-test" className="text-sm text-text-muted hover:text-brand-primary transition-colors">
-                                        Mock Test
                                     </Link>
                                 </li>
                                 {FEEDBACK_ENABLED && (

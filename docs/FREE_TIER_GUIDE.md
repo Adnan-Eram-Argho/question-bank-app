@@ -17,8 +17,8 @@ Also done on 2026-12-24:
 - Student feedback and submissions are on (`VITE_ENABLE_FEEDBACK=true` in `frontend/.env.production`). To
   switch them off, set it to `false` and push. A value in the Vercel dashboard would override this file.
 
-**Still running:** filling the AI's past-paper knowledge, about 33 papers a day (33 of 446 done on
-2026-12-24). A daily scheduled task on the owner's computer does this (section 4).
+**Still running:** filling the AI's past-paper knowledge, about 33 papers a day (33 of 446 read on
+2026-12-24, then queued again to learn mid or final). A daily scheduled task on the owner's computer does this (section 4).
 For a new Supabase project, run the three files in order; each is safe to run twice.
 
 After 003, a browser tab still running a version from before 2026-12-24 cannot load questions until it is
@@ -111,6 +111,12 @@ npm run knowledge -- --go                            # up to 40 papers, about 30
   `--go` command by hand once a day.
 - While it runs it shares the vision quota with "Ask AI" on papers. Normal chat uses other models.
 - New uploads are read by the daily run while it is active. After it pauses, run the command now and then.
+- **Mid and final are kept apart**, because their syllabuses differ. The app itself only stores Theory or
+  Practical, so the reader takes mid, final or class test from the printed heading and saves it as the first
+  line of `body`: `[Exam: mid]`, `[Exam: final]`, `[Exam: class test]` or `[Exam: unknown]`. The tutor gives
+  a separate list per exam. Rows without that line are old and are read again. Keep the line when editing.
+- The syllabus can change every year, so the tutor ranks topics from the newest papers first, marks topics seen
+  only in old papers, and tells students to check this year's syllabus.
 - OCR makes mistakes, mostly with handwriting and blurred photos. Correct rows in the `question_texts` table.
 
 ## 5. Features
@@ -123,7 +129,6 @@ npm run knowledge -- --go                            # up to 40 papers, about 30
 | PDF of one question or all shown (max 30 pages) | `lib/pdf.ts` | made in the browser |
 | CGPA calculator, fixed 4 levels x 2 semesters (`/cgpa-calculator`) | `CgpaCalculator.tsx`, `lib/gpa.ts` | on the device |
 | Exam countdown and checklist (`/study-planner`) | `StudyPlanner.tsx` | on the device |
-| AI mock test: 10 MCQs per course (`/mock-test`) | `MockTest.tsx`, `lib/mockTest.ts`, `routes/ai.ts` | shared by all for a day, in server memory |
 | Install as an app, open visited questions offline | `sw.js`, `manifest.webmanifest` | on the device |
 | Exam year | upload form, question filter | `questions.exam_year` (SQL 001) |
 | Problem report and paper request | `FeedbackDialog.tsx`, `AdminFeedback.tsx`, `routes/feedback.ts` | `feedback` (SQL 001) |
@@ -131,8 +136,10 @@ npm run knowledge -- --go                            # up to 40 papers, about 30
 
 Submissions need no login. Photos are shrunk to 2000 px, at most 4 per paper, 10 papers an hour per network
 and 100 waiting in total, which protects the 1 GB storage limit. Approving publishes the paper under the
-admin's name; rejecting deletes its photos. Mock tests use the past-paper text when there is any, count
-towards the same 20-an-hour AI limit as the tutor, and can contain mistakes, which the page says.
+admin's name; rejecting deletes its photos.
+
+The AI mock test (`/mock-test`) was removed on 2026-12-24 at the owner's request: mid and final syllabuses
+differ and change every year, so one test per course did not fit.
 
 Question filters live only in the URL (`?faculty=&level=&semester=&course=&type=`). Do not copy them into
 React state: effects that reset that state are what broke shared links before.

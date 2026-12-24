@@ -126,13 +126,6 @@ const Homepage = () => {
                                 <CalendarIcon className="h-4 w-4 text-brand-primary" />
                                 Study Planner <ArrowRightIcon className="ml-1 h-4 w-4" />
                             </Link>
-                            <Link
-                                to="/mock-test"
-                                className="inline-flex min-h-11 items-center gap-2 px-4 py-2 rounded-md bg-surface-card border border-border-subtle text-sm font-medium text-text-primary hover:border-brand-primary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2"
-                            >
-                                <AcademicCapIcon className="h-4 w-4 text-brand-primary" />
-                                Mock Test <ArrowRightIcon className="ml-1 h-4 w-4" />
-                            </Link>
                         </motion.div>
 
                         <motion.div

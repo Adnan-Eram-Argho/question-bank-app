@@ -16,6 +16,7 @@ dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 import Groq from 'groq-sdk';
 import { createClient } from '@supabase/supabase-js';
 import { parseExamYear } from '../lib/aiInput';
+import { KIND_PREFIX, withExamKind } from '../lib/examContext';
 
 const args = process.argv.slice(2);
 const option = (name: string): string | undefined => {
@@ -42,7 +43,8 @@ interface Row {
 interface Paper { course_code: string | null; exam_year: number | null; text: string }
 
 const PROMPT = `Transcribe this university question paper. Reply with JSON only:
-{"course_code": string or null, "exam_year": number or null, "text": string}
+{"course_code": string or null, "exam_year": number or null, "exam": "mid" or "final" or "class test" or null, "text": string}
+"exam" comes only from the printed heading: "mid" for a mid-term or mid-semester exam, "final" for a final or semester final exam, "class test" for a class test or CT. Use null if the heading does not say.
 "text" holds every question with its number, in the original language, without marks or instructions to candidates.
 "exam_year" is the year the exam was held, only if it is printed on the paper. Write [unclear] for words you cannot read. Never guess.`;
 
@@ -68,12 +70,13 @@ const readPaper = async (row: Row): Promise<Paper> => {
   return {
     course_code: typeof parsed.course_code === 'string' ? parsed.course_code.slice(0, 40) : null,
     exam_year: parseExamYear(parsed.exam_year) ?? null,
-    text: parsed.text.trim().slice(0, 6000),
+    text: withExamKind(parsed.exam, parsed.text.trim().slice(0, 6000)),
   };
 };
 
 const main = async (): Promise<void> => {
-  const done = await supabase.from('question_texts').select('question_id');
+  // Rows without the exam line were read before mid and final were told apart, so they are read again.
+  const done = await supabase.from('question_texts').select('question_id').like('body', `${KIND_PREFIX}%`);
   if (done.error && go) throw new Error('Run backend/db/002_ai_exam_knowledge.sql in Supabase first.');
   const finished = new Set((done.data ?? []).map((d) => Number(d.question_id)));
 

@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { courseCodeIn, buildExamContext, findCourse } from '../src/lib/examContext';
+import { courseCodeIn, buildExamContext, findCourse, withExamKind } from '../src/lib/examContext';
 
 const AEC = 'Agricultural Economics';
 const courses = [
@@ -30,6 +30,16 @@ test('context stays inside the size limit and shows missing years', () => {
   const text = buildExamContext('Micro Economics-I', papers);
   assert.ok(text.length < 11500);
   assert.match(text, /year: not printed/);
+});
+
+test('mid, final and unknown papers are kept in separate groups', () => {
+  const paper = (body: string) => ({ question_type: 'Theory', exam_year: 2025, body });
+  const text = buildExamContext('Crop Protection-I', [
+    paper(withExamKind('final', 'IPM')), paper(withExamKind('mid', 'pests')), paper(withExamKind('final', 'ET')), paper('old row'), paper(withExamKind('guess', 'odd')),
+  ]);
+  assert.match(text, /MID EXAM 1, FINAL EXAM 2, EXAM NOT KNOWN 2/);
+  assert.match(text, /=== FINAL EXAM: 2 papers ===[\s\S]*IPM[\s\S]*ET/);
+  assert.doesNotMatch(text, /\[Exam:/);
 });
 
 test('course codes are recognised, ordinary numbers are not', () => {

@@ -98,7 +98,7 @@ The platform supports **3 faculties** with comprehensive course mappings across 
 
 ## ✨ Key Features
 
-> **New in December 2026:** course search, saved questions, question viewer, PDF download, CGPA calculator, study planner, offline app, "Ask AI" on a paper, AI mock tests, student paper submissions and past-paper knowledge for the tutor. Setup, free-tier limits, egress rules and troubleshooting are in **[docs/FREE_TIER_GUIDE.md](docs/FREE_TIER_GUIDE.md)**.
+> **New in December 2026:** course search, saved questions, question viewer, PDF download, CGPA calculator, study planner, offline app, "Ask AI" on a paper, student paper submissions and past-paper knowledge for the tutor. Setup, free-tier limits, egress rules and troubleshooting are in **[docs/FREE_TIER_GUIDE.md](docs/FREE_TIER_GUIDE.md)**.
 
 - **🌐 Multi-Faculty Architecture** — Seamlessly switch across 3 faculties (Agricultural Economics, Agriculture, ASVM) to access domain-specific study environments with up to 5 academic levels per faculty.
 - **📖 Question Bank** — Browse and filter previous-year exam papers by Faculty, Level, Semester, Course, and Type. Supports multi-image uploads (up to 2 images per question, 5MB each) stored in Supabase Storage, with drag-and-drop, paste (Ctrl+V), and instant preview. **Smart loading logic**: requires complete filter selection (Level + Semester + Course) to load any questions, preventing database strain and providing helpful guidance messages when filters are empty or partially selected.

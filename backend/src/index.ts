@@ -59,7 +59,7 @@ app.get('/', (_req: Request, res: Response) => res.status(200).send('API is oper
 
 app.use('/api/user', authRouter);
 app.use('/api', uploadsRouter);          // POST /api/upload, POST /api/upload-material
-app.use('/api', aiRouter);               // POST /api/chat-tutor, POST /api/mock-test
+app.use('/api', aiRouter);               // POST /api/chat-tutor
 app.use('/api', feedbackRouter);         // POST /api/feedback
 app.use('/api', submissionsRouter);      // POST /api/submissions
 // Double-mount adminRouter so that:
