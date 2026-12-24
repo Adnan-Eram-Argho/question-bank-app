@@ -3,7 +3,11 @@
 export interface CourseRef { faculty: string; course_name: string; course_code: string | null }
 export interface PaperText { question_type: string | null; exam_year: number | null; body: string }
 
-const normalise = (text: string): string => ` ${text.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim()} `;
+const ROMAN: Record<string, string> = { i: '1', ii: '2', iii: '3', iv: '4' };
+
+/** Lower case, single spaces, and "II" written as "2", so "crop protection 2" finds "Crop Protection-II". */
+const normalise = (text: string): string =>
+  ` ${text.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim().split(' ').map((w) => ROMAN[w] ?? w).join(' ')} `;
 
 /**
  * Finds the course a student is talking about. `texts` is ordered by importance (newest first).
@@ -29,6 +33,10 @@ export const findCourse = (texts: string[], courses: CourseRef[], faculty: strin
 /** A course code in the text, such as "ento 276" or "AGBM-459", or null. */
 export const courseCodeIn = (text: string): string | null =>
   text.match(/(?<![a-z0-9])(?!(?:top|for|the|and|npk|page|over|last|only|with|year|give|min|max)[ -]?\d)[a-z]{3,5}[ -]?\d{3}(?![a-z0-9]|\.\d)/i)?.[0].toUpperCase() ?? null;
+
+/** Sent last when papers were found, so the tutor connects the code with the papers and does not refuse. */
+export const knownCourseNote = (course: CourseRef): string =>
+  `The course being discussed is "${course.course_name}"${course.course_code ? ` (${course.course_code})` : ''}. It is in scope. For questions about its exams, years or important chapters, use only the PAST PAPERS above, and say how many papers that is.`;
 
 /** Sent last, right before the student's message, because models otherwise invent a syllabus. */
 export const unknownCodeNote = (code: string): string =>

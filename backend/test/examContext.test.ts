@@ -40,3 +40,11 @@ test('course codes are recognised, ordinary numbers are not', () => {
     assert.equal(courseCodeIn(text), null);
   }
 });
+
+test('"2" and "II" mean the same course', () => {
+  const list = ['Crop Protection-I', 'Crop Protection-II'].map((course_name) => ({ faculty: 'Agricultural Economics', course_name, course_code: null }));
+  const find = (text: string) => findCourse([text], list, 'Agricultural Economics')?.course_name;
+  assert.equal(find('crop protection 2 er kon chapter important?'), 'Crop Protection-II');
+  assert.equal(find('Crop Protection I'), 'Crop Protection-I');
+  assert.equal(find('crop protection'), undefined);
+});

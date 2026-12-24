@@ -82,6 +82,10 @@ measurement. Check the real number in Supabase > Usage a few days after deployin
   the full course name?". Before 2026-12-24 the tutor invented a syllabus for such codes. See `courseCodeIn`
   and `unknownCodeNote` in `examContext.ts`.
 
+- Every university subject is in scope, not only the faculty's name: the Agricultural Economics papers include
+  Crop Protection-I (ENTO 257), Crop Protection-II (PLPA 325) and Poultry Science.
+- New rows in `question_texts` reach the tutor within an hour. "2" and "II" in a course name mean the same.
+
 ### Past-paper knowledge (which year, which chapters are important)
 
 The tutor finds the course name or code in the chat, or the course open on the page. It adds the text of up

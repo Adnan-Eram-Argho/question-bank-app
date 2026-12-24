@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import { buildExamContext, courseCodeIn, findCourse, NO_EXAM_CONTEXT, unknownCodeNote } from './examContext';
+import { buildExamContext, courseCodeIn, findCourse, knownCourseNote, NO_EXAM_CONTEXT, unknownCodeNote } from './examContext';
 import type { CourseRef } from './examContext';
 
 const TTL_MS = 60 * 60 * 1000; // new papers reach the tutor within an hour
@@ -19,6 +19,9 @@ const loadCourses = async (): Promise<CourseRef[]> => {
 
 export interface ExamKnowledge { text: string; found: boolean; note?: string }
 
+// Repeated as the last note: placed only at the top, models sometimes ignore it and guess.
+const NOTHING: ExamKnowledge = { text: NO_EXAM_CONTEXT, found: false, note: NO_EXAM_CONTEXT };
+
 /** Prompt text with the past papers of the course being discussed. `texts[0]` is the new message. Never throws. */
 export const examKnowledge = async (texts: string[], faculty: string): Promise<ExamKnowledge> => {
   try {
@@ -26,12 +29,13 @@ export const examKnowledge = async (texts: string[], faculty: string): Promise<E
     // An unknown code must not fall back to an earlier course or the one open on the page.
     const code = courseCodeIn(texts[0] ?? '');
     const course = findCourse(code ? texts.slice(0, 1) : texts, courses, faculty);
-    if (!course && code) return { text: NO_EXAM_CONTEXT, found: false, note: unknownCodeNote(code) };
-    if (!course) return { text: NO_EXAM_CONTEXT, found: false };
+    if (!course && code) return { ...NOTHING, note: unknownCodeNote(code) };
+    if (!course) return NOTHING;
 
+    const note = knownCourseNote(course);
     const key = `${course.faculty}|${course.course_name}`;
     const cached = contextCache.get(key);
-    if (cached && cached.expires > Date.now()) return { text: cached.text, found: true };
+    if (cached && cached.expires > Date.now()) return { text: cached.text, found: true, note };
 
     const { data, error } = await supabase
       .from('question_texts')
@@ -40,13 +44,13 @@ export const examKnowledge = async (texts: string[], faculty: string): Promise<E
       .eq('course_name', course.course_name)
       .order('exam_year', { ascending: false, nullsFirst: false })
       .limit(MAX_PAPERS);
-    if (error || !data?.length) return { text: NO_EXAM_CONTEXT, found: false };
+    if (error || !data?.length) return NOTHING;
 
     const text = buildExamContext(course.course_name, data);
     contextCache.set(key, { text, expires: Date.now() + TTL_MS });
-    return { text, found: true };
+    return { text, found: true, note };
   } catch (err: unknown) {
     console.warn('[Knowledge] Lookup failed:', err instanceof Error ? err.message : err);
-    return { text: NO_EXAM_CONTEXT, found: false };
+    return NOTHING;
   }
 };
