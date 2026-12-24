@@ -8,16 +8,17 @@ breaks. Read this before touching images, the AI tutor or the service worker.
 Live since 2026-12-24: image cache, AI tutor fix, and every feature that needs no database change.
 The Vercel image cache was checked on the live site (second request: `X-Vercel-Cache: HIT`).
 
-Still to do, in this order. Until then the app works, without these extras.
+Also done on 2026-12-24:
 
-1. **Run the SQL** in Supabase > SQL Editor, one file at a time. Each is safe to run twice and deletes nothing:
-   - [`001_free_features.sql`](../backend/db/001_free_features.sql): exam year, student feedback
-   - [`002_ai_exam_knowledge.sql`](../backend/db/002_ai_exam_knowledge.sql): past-paper text for the AI
-   - [`003_privacy_and_submissions.sql`](../backend/db/003_privacy_and_submissions.sql): hides contributor
-     emails, blocks direct database writes, adds student submissions
-2. **Switch on student feedback and submissions:** set `VITE_ENABLE_FEEDBACK=true` in
-   `frontend/.env.production` and push. A value set in the Vercel dashboard would override this file.
-3. **Fill the AI's past-paper knowledge** (section 4).
+- All three SQL files were run and checked: [`001`](../backend/db/001_free_features.sql) exam year and
+  feedback, [`002`](../backend/db/002_ai_exam_knowledge.sql) past-paper text,
+  [`003`](../backend/db/003_privacy_and_submissions.sql) privacy and submissions. All 446 questions have an
+  `uploader_id`, and contributor emails can no longer be read with the public key or from the API.
+- Student feedback and submissions are on (`VITE_ENABLE_FEEDBACK=true` in `frontend/.env.production`). To
+  switch them off, set it to `false` and push. A value in the Vercel dashboard would override this file.
+
+**Still running:** filling the AI's past-paper knowledge, about 40 papers a day (section 4).
+For a new Supabase project, run the three files in order; each is safe to run twice.
 
 After 003, a browser tab still running a version from before 2026-12-24 cannot load questions until it is
 reloaded. If anything unexpected breaks, the undo lines are at the bottom of the file.
@@ -149,8 +150,7 @@ self.addEventListener('activate', (e) => e.waitUntil((async () => {
 ## 7. Security notes and known gaps
 
 - Checked with the public key on 2026-12-24: it cannot read `users` or add rows to `questions` or `study_materials`.
-- **Until 003 is run**, contributor emails can still be read from `/api/contributors` and
-  `questions.uploaded_by`. After it, the API stops sending them by itself and the column is private.
+- Contributor emails are private since 003 was run. `questions.uploaded_by` is readable only by the backend.
 - Public sign-up is open in Supabase, although the site has no sign-up page. 003 stops such accounts from
   writing to the tables. Turning sign-up off as well is sensible: Authentication > Sign In / Providers >
   "Allow new users to sign up". Admins can still create users from the dashboard.
