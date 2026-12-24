@@ -30,7 +30,7 @@ router.post('/upload', requireAuth, requireUploader, uploadQuestions.array('imag
     // Upload all pages in parallel; order is preserved by Promise.all
     const imageUrls = await Promise.all(files.map((f) => {
       const fileName = `questions/${Date.now()}_${Math.random().toString(36).substring(7)}.jpg`;
-      return uploadToSupabase(f.buffer, fileName, 'image/jpeg');
+      return uploadToSupabase(f.buffer, fileName, 'image/jpeg', 2000); // phone photos can be 4000 px
     }));
 
     const { data, error } = await insertQuestion({

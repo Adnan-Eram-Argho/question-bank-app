@@ -26,6 +26,14 @@ export const findCourse = (texts: string[], courses: CourseRef[], faculty: strin
   return null;
 };
 
+/** A course code in the text, such as "ento 276" or "AGBM-459", or null. */
+export const courseCodeIn = (text: string): string | null =>
+  text.match(/(?<![a-z0-9])(?!(?:top|for|the|and|npk|page|over|last|only|with|year|give|min|max)[ -]?\d)[a-z]{3,5}[ -]?\d{3}(?![a-z0-9]|\.\d)/i)?.[0].toUpperCase() ?? null;
+
+/** Sent last, right before the student's message, because models otherwise invent a syllabus. */
+export const unknownCodeNote = (code: string): string =>
+  `The student wrote "${code}". If that is a course code: it is NOT in your records, so you do not know the course's name, department, level, semester or topics. Do not guess any of them and do not list topics, chapters or likely questions. Say in the student's language that you do not have the code ${code} yet, and ask for the full course name. Keep it to two sentences. If it is not a course code, ignore this note.`;
+
 const MAX_CONTEXT_CHARS = 9000; // keeps one request inside Groq's free tokens-per-minute limit
 
 /** Turns stored papers into prompt text. Every paper gets an equal share of the space. */

@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildExamContext, findCourse } from '../src/lib/examContext';
+import { courseCodeIn, buildExamContext, findCourse } from '../src/lib/examContext';
 
 const AEC = 'Agricultural Economics';
 const courses = [
@@ -30,4 +30,13 @@ test('context stays inside the size limit and shows missing years', () => {
   const text = buildExamContext('Micro Economics-I', papers);
   assert.ok(text.length < 11500);
   assert.match(text, /year: not printed/);
+});
+
+test('course codes are recognised, ordinary numbers are not', () => {
+  for (const [text, code] of [['ento 276 theke ki ki aste pare?', 'ENTO 276'], ['AGBM-459', 'AGBM-459'], ['hort305?', 'HORT305']]) {
+    assert.equal(courseCodeIn(text), code);
+  }
+  for (const text of ['top 100 questions', 'npk 200 kg', 'exam 2023', 'explain demand curve', 'ph 7']) {
+    assert.equal(courseCodeIn(text), null);
+  }
 });

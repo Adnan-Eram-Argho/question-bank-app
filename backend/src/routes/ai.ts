@@ -168,6 +168,7 @@ router.post('/chat-tutor', aiRateLimit, async (req: Request, res: Response): Pro
   const messages: ChatMessages = [
     { role: 'system', content: knowledge ? `${buildSystemPrompt(currentFaculty)}\n\n${knowledge.text}` : buildSystemPrompt(currentFaculty) },
     ...(knowledge?.found ? turns.slice(-4) : turns),
+    ...(knowledge?.note ? [{ role: 'system' as const, content: knowledge.note }] : []),
     {
       role: 'user',
       content: isVision

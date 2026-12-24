@@ -50,6 +50,7 @@ from 143 KB to 15 KB at card size and 64 KB at reading size.
 | Vercel image CDN, 31-day cache | `images` in `frontend/vercel.json`, `src/lib/imageUrl.ts`, `CdnImage.tsx` | Supabase sends an image to Vercel, not to every visitor |
 | Service worker | `frontend/public/sw.js` | a returning visitor does not download the same image again |
 | One-year cache header on new uploads | `backend/src/lib/storage.ts` | helps when an original file is opened |
+| New uploads scaled to 2000 px at most | `backend/src/routes/uploads.ts` | a phone photo saved at 4000 px was 776 KB, against an average of 134 KB |
 | Lazy thumbnails in Admin > Questions | `AdminDashboard.tsx` | this tab used to load every full-size image, about 65 MB per visit |
 
 Estimate: if Vercel fetched every image in both sizes once a month, that is 503 x 2 x 134 KB = about
@@ -75,6 +76,10 @@ measurement. Check the real number in Supabase > Usage a few days after deployin
 - The vision model is a Groq *preview* model, so it is the most likely to change.
 - Limit: 20 questions an hour per network. Identical first questions are answered from memory for a day.
 - "Ask AI" on a paper attaches its first two pages. Groq then downloads the originals from Supabase.
+
+- A course code that is not in `question_texts` (for example ENTO 276) gets "I do not have this code yet, what is
+  the full course name?". Before 2026-12-24 the tutor invented a syllabus for such codes. See `courseCodeIn`
+  and `unknownCodeNote` in `examContext.ts`.
 
 ### Past-paper knowledge (which year, which chapters are important)
 
