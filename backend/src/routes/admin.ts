@@ -1,5 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { supabase } from '../lib/supabase';
+import { insertQuestion, uploadersLinkedById } from '../lib/questions';
 import { deleteFromStorage } from '../lib/storage';
 import { requireAuth, requireAdmin, AuthenticatedRequest } from '../middleware';
 
@@ -15,9 +16,11 @@ if (!MASTER_ADMIN_ID && process.env.NODE_ENV === 'production') {
 // Public — uses the service key so RLS is bypassed intentionally
 router.get('/contributors', async (_req: Request, res: Response): Promise<void> => {
   try {
+    // Emails are sent only until db/003 has linked questions to uploader ids.
+    const columns = 'id, full_name, bio, avatar_url, role';
     const { data, error } = await supabase
       .from('users')
-      .select('id, email, full_name, bio, avatar_url, role')
+      .select(await uploadersLinkedById() ? columns : `${columns}, email`)
       .in('role', ['collector', 'admin'])
       .order('full_name', { ascending: true });
 
@@ -195,6 +198,50 @@ router.delete('/feedback/:id', requireAuth, requireAdmin, async (req: Request, r
     return;
   }
   res.status(200).json({ message: 'Feedback deleted' });
+});
+
+// Student submissions. Needs db/003_privacy_and_submissions.sql.
+router.get('/submissions', requireAuth, requireAdmin, async (_req: Request, res: Response): Promise<void> => {
+  const { data, error } = await supabase.from('submissions').select('*').order('created_at').limit(100);
+  if (error) {
+    console.error('[Admin] Fetch submissions:', error.message);
+    res.status(503).json({ error: 'Submissions are not set up yet. Run backend/db/003_privacy_and_submissions.sql in Supabase.' });
+    return;
+  }
+  res.status(200).json(data);
+});
+
+router.post('/submissions/:id/approve', requireAuth, requireAdmin, async (req: Request, res: Response): Promise<void> => {
+  const { userId, userEmail } = req as AuthenticatedRequest;
+  // Taking the row out first means a double click cannot publish the paper twice.
+  const { data: taken, error: takeError } = await supabase.from('submissions').delete().eq('id', req.params.id).select().maybeSingle();
+  if (takeError || !taken) {
+    res.status(takeError ? 500 : 404).json({ error: takeError ? 'Could not approve the paper' : 'This paper was already handled.' });
+    return;
+  }
+  const { id: _id, created_at: _createdAt, exam_year, ...paper } = taken;
+  const { error } = await insertQuestion(
+    { ...paper, image_url: paper.image_urls[0], uploaded_by: userEmail || userId },
+    { uploader_id: userId, ...(exam_year ? { exam_year } : {}) },
+  );
+  if (error) {
+    console.error('[Admin] Approve submission:', error.message);
+    const { error: restoreError } = await supabase.from('submissions').insert([{ ...paper, exam_year }]);
+    if (restoreError) console.error('[Admin] Submission lost:', JSON.stringify(taken), restoreError.message);
+    res.status(500).json({ error: 'Could not approve the paper' });
+    return;
+  }
+  res.status(200).json({ message: 'Paper published' });
+});
+
+router.delete('/submissions/:id', requireAuth, requireAdmin, async (req: Request, res: Response): Promise<void> => {
+  const { data, error } = await supabase.from('submissions').delete().eq('id', req.params.id).select().maybeSingle();
+  if (error || !data) {
+    res.status(error ? 500 : 404).json({ error: error ? 'Could not reject the paper' : 'This paper was already handled.' });
+    return;
+  }
+  await Promise.all((data.image_urls as string[]).map((url) => deleteFromStorage(url)));
+  res.status(200).json({ message: 'Paper rejected' });
 });
 
 export default router;

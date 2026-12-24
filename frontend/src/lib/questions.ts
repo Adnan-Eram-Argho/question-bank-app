@@ -9,10 +9,29 @@ export interface Question {
     semester: string;
     course_name: string;
     question_type: string;
+    /** Email. Readable only until backend/db/003 is run; use uploader_id. */
     uploaded_by?: string;
+    uploader_id?: string | null;
     created_at: string;
     exam_year?: number | null;
 }
+
+const QUESTION_COLUMNS = 'id,image_url,image_urls,faculty,level,semester,course_name,question_type,created_at,exam_year,uploader_id';
+let columns = QUESTION_COLUMNS;
+
+/**
+ * Runs a questions query with the public columns. Never select('*'): after backend/db/003 the email
+ * column is private and '*' is refused. Before 003 the newer columns do not exist yet (42703), and
+ * only then '*' is used.
+ */
+export const withQuestionColumns = async <R extends { error: { code: string } | null }>(
+    run: (columns: string) => PromiseLike<R>,
+): Promise<R> => {
+    const result = await run(columns);
+    if (result.error?.code !== '42703' || columns === '*') return result;
+    columns = '*';
+    return run(columns);
+};
 
 export const questionImages = (q: Question): string[] =>
     q.image_urls && q.image_urls.length > 0 ? q.image_urls : q.image_url ? [q.image_url] : [];

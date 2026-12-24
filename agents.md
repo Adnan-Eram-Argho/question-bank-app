@@ -54,7 +54,7 @@ Accessibility
 
 1. **Contributor lookups:** question/material records store the uploader's
    EMAIL. `/api/contributors` profiles carry BOTH `id` (UUID) and `email`.
-   Always match **email → email**. Comparing email to UUID yields "Unknown"
+   Always match **email → email** (before `backend/db/003`), or `uploader_id` → `id` (after it). Comparing email to UUID yields "Unknown"
    everywhere (bug fixed in 233b745 after a refactor broke it).
 2. **Local debugging first step:** check `http://localhost:5000` responds
    "API is operational." AND `frontend/.env` has
@@ -78,6 +78,7 @@ Accessibility
 4. **AI models come from env** (`AI_TEXT_MODELS`, `AI_VISION_MODELS`). Groq retires models often.
 5. **New database features must work before their SQL is run.** SQL files go in `backend/db/`, add only.
 6. **Text on `bg-brand-*` uses `text-on-brand`**, not `text-white` (unreadable in dark mode).
-7. **Contributor matching** lives in `src/lib/contributors.ts`: `uploaded_by` is an email,
-   `study_materials.uploader_id` is an id.
+7. **Contributor matching** lives in `src/lib/contributors.ts`: `uploader_id` is an id, `uploaded_by` is
+   an email that becomes private once `backend/db/003` is run. Never `select('*')` on `questions`; use
+   `withQuestionColumns`.
 8. Bump `VERSION` in `public/sw.js` when its caching changes.

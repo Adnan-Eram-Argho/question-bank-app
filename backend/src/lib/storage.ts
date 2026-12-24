@@ -12,10 +12,13 @@ const BUCKET_NAME = 'agri-resources';
  * Convert image buffer to WebP format with optimized quality
  * @param fileBuffer - Original image buffer (JPEG, PNG, etc.)
  * @param quality - WebP quality (0-100), default 80 for optimal balance
+ * @param maxEdge - Longest side in pixels; larger images are scaled down
  * @returns Converted WebP buffer
  */
-const convertToWebP = async (fileBuffer: Buffer, quality: number = 80): Promise<Buffer> => {
+const convertToWebP = async (fileBuffer: Buffer, quality: number = 80, maxEdge?: number): Promise<Buffer> => {
   return await sharp(fileBuffer)
+    .rotate() // apply the phone's EXIF rotation, which WebP conversion would otherwise drop
+    .resize({ width: maxEdge, height: maxEdge, fit: 'inside', withoutEnlargement: true })
     .webp({ quality })
     .toBuffer();
 };
@@ -43,11 +46,12 @@ const ensureWebPExtension = (fileName: string): string => {
 export const uploadToSupabase = async (
   fileBuffer: Buffer,
   fileName: string,
-  contentType: string = 'image/jpeg'
+  contentType: string = 'image/jpeg',
+  maxEdge?: number
 ): Promise<string> => {
   try {
     // Convert image to WebP format with quality 80
-    const webpBuffer = await convertToWebP(fileBuffer, 80);
+    const webpBuffer = await convertToWebP(fileBuffer, 80, maxEdge);
     
     // Ensure filename has .webp extension
     const webpFileName = ensureWebPExtension(fileName);

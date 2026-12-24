@@ -2,7 +2,8 @@ import { API_URL } from './api';
 
 export interface Contributor {
     id: string;
-    email: string;
+    /** Sent only until backend/db/003 is run. */
+    email?: string;
     full_name: string | null;
     bio: string | null;
     avatar_url: string | null;
@@ -57,7 +58,7 @@ export const fetchContributors = async (): Promise<Contributor[]> => {
 };
 
 /**
- * questions.uploaded_by holds an EMAIL; study_materials.uploader_id holds an id. Match either.
+ * uploader_id holds an id. questions.uploaded_by holds an EMAIL and is used only before backend/db/003.
  * See "Contributor lookups" in AGENTS.md before changing this.
  */
 export const findContributor = (list: Contributor[], key: string | null | undefined): Contributor | null => {

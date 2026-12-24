@@ -9,6 +9,7 @@ import AnimatedBackground from './components/AnimatedBackground';
 import AlumniBetaBanner from './components/AlumniBetaBanner';
 import PageTransition from './components/PageTransition';
 import Homepage from './components/Homepage';
+import { FEEDBACK_ENABLED } from './components/FeedbackDialog';
 
 // Analytics for production monitoring
 import { Analytics } from '@vercel/analytics/react';
@@ -33,6 +34,8 @@ const SAUCoverPageGenerator = lazy(() => import('./pages/SAUCoverPageGenerator')
 const SavedQuestions = lazy(() => import('./pages/SavedQuestions'));
 const CgpaCalculator = lazy(() => import('./pages/CgpaCalculator'));
 const StudyPlanner = lazy(() => import('./pages/StudyPlanner'));
+const MockTest = lazy(() => import('./pages/MockTest'));
+const SubmitPaper = lazy(() => import('./pages/SubmitPaper'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
 const PageLoader = () => <div role="status" className="p-10 text-center text-text-muted">Loading</div>;
@@ -107,6 +110,8 @@ function App() {
                   <Route path="/saved" element={<SavedQuestions />} />
                   <Route path="/cgpa-calculator" element={<CgpaCalculator />} />
                   <Route path="/study-planner" element={<StudyPlanner />} />
+                  <Route path="/mock-test" element={<MockTest />} />
+                  {FEEDBACK_ENABLED && <Route path="/submit-paper" element={<SubmitPaper />} />}
                   <Route path="*" element={<NotFound />} />
                 </Routes>
                 </Suspense>

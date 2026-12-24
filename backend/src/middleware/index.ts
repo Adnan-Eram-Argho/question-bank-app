@@ -28,6 +28,13 @@ export const uploadQuestions = multer({
   limits: { fileSize: 5 * 1024 * 1024, files: 10 },
 });
 
+/** Student submissions: the browser shrinks photos before sending them. */
+export const uploadSubmission = multer({
+  storage,
+  fileFilter: imageFileFilter,
+  limits: { fileSize: 5 * 1024 * 1024, files: 4 },
+});
+
 export const uploadAvatar = multer({
   storage,
   fileFilter: imageFileFilter,
@@ -117,6 +124,8 @@ const createLimiter = (max: number, windowMs: number, message: string) => {
 // Hourly, not daily: students on campus Wi-Fi share one IP address.
 export const aiRateLimit = createLimiter(20, 60 * 60 * 1000, 'Too many AI questions from this network. Please try again in a while.');
 export const feedbackRateLimit = createLimiter(5, 60 * 60 * 1000, 'Too many messages. Please try again later.');
+
+export const submissionRateLimit = createLimiter(10, 60 * 60 * 1000, 'Too many papers from this network. Please try again later.');
 
 export const basicRateLimit = (req: Request, res: Response, next: NextFunction): void => {
   const ip = clientIp(req);

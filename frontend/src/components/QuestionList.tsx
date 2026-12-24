@@ -9,7 +9,7 @@ import { fetchContributors, findContributor } from '../lib/contributors';
 import type { Contributor } from '../lib/contributors';
 import { useRecentQuestions, useSavedQuestions } from '../lib/localStore';
 import { downloadQuestionsPdf } from '../lib/pdf';
-import { questionImages, TOTAL_COURSES } from '../lib/questions';
+import { withQuestionColumns, questionImages, TOTAL_COURSES } from '../lib/questions';
 import type { Question } from '../lib/questions';
 import CourseSearch from './CourseSearch';
 import FeedbackDialog, { FEEDBACK_ENABLED } from './FeedbackDialog';
@@ -128,20 +128,22 @@ const QuestionList = () => {
         let active = true;
 
         const load = async () => {
-            let query = supabase.from('questions').select('*')
-                .eq('faculty', activeFaculty)
-                .eq('level', filterLevel)
-                .eq('semester', filterSemester)
-                .eq('course_name', filterCourse);
-            if (filterType) query = query.eq('question_type', filterType);
-            const { data, error } = await query
-                .order('created_at', { ascending: false })
-                .order('id', { ascending: false })
-                .range(page * BATCH_SIZE, (page + 1) * BATCH_SIZE - 1)
-                .abortSignal(controller.signal);
+            const { data, error } = await withQuestionColumns((columns) => {
+                let query = supabase.from('questions').select(columns)
+                    .eq('faculty', activeFaculty)
+                    .eq('level', filterLevel)
+                    .eq('semester', filterSemester)
+                    .eq('course_name', filterCourse);
+                if (filterType) query = query.eq('question_type', filterType);
+                return query
+                    .order('created_at', { ascending: false })
+                    .order('id', { ascending: false })
+                    .range(page * BATCH_SIZE, (page + 1) * BATCH_SIZE - 1)
+                    .abortSignal(controller.signal);
+            });
             if (!active) return;
             if (error) console.error('[QuestionList] Error fetching questions:', error);
-            const rows = (data ?? []) as Question[];
+            const rows = (data ?? []) as unknown as Question[];
             setResult((previous) => {
                 const before = previous.key === key && page > 0 ? previous.items : [];
                 return {
@@ -370,7 +372,7 @@ const QuestionList = () => {
                                 key={q.id}
                                 q={q}
                                 index={index}
-                                uploaderName={findContributor(contributors ?? [], q.uploaded_by)?.full_name ?? undefined}
+                                uploaderName={findContributor(contributors ?? [], q.uploader_id ?? q.uploaded_by)?.full_name ?? undefined}
                                 isSaved={isSaved(q.id)}
                                 onToggleSave={toggle}
                                 onOpen={open}

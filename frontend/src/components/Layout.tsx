@@ -1,3 +1,4 @@
+import { FEEDBACK_ENABLED } from './FeedbackDialog';
 import React, { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -258,6 +259,14 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                             <Link to="/study-planner" onClick={closeMobileMenu} className="flex min-h-11 items-center text-left w-full px-3 py-3 rounded-md text-base font-medium text-text-primary hover:bg-surface-canvas hover:text-brand-primary transition-colors">
                                 Study Planner
                             </Link>
+                            <Link to="/mock-test" onClick={closeMobileMenu} className="flex min-h-11 items-center text-left w-full px-3 py-3 rounded-md text-base font-medium text-text-primary hover:bg-surface-canvas hover:text-brand-primary transition-colors">
+                                Mock Test
+                            </Link>
+                            {FEEDBACK_ENABLED && (
+                            <Link to="/submit-paper" onClick={closeMobileMenu} className="flex min-h-11 items-center text-left w-full px-3 py-3 rounded-md text-base font-medium text-text-primary hover:bg-surface-canvas hover:text-brand-primary transition-colors">
+                                Send a Question Paper
+                            </Link>
+                            )}
 
                             {user ? (
                                 <>
@@ -345,6 +354,18 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                                         Study Planner
                                     </Link>
                                 </li>
+                                <li>
+                                    <Link to="/mock-test" className="text-sm text-text-muted hover:text-brand-primary transition-colors">
+                                        Mock Test
+                                    </Link>
+                                </li>
+                                {FEEDBACK_ENABLED && (
+                                <li>
+                                    <Link to="/submit-paper" className="text-sm text-text-muted hover:text-brand-primary transition-colors">
+                                        Send a Question Paper
+                                    </Link>
+                                </li>
+                                )}
                                 <li>
                                     <Link to="/?ai-tutor=open" className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-primary hover:opacity-80 transition-opacity">
                                         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">

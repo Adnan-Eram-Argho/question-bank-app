@@ -1,7 +1,10 @@
 import { Router, Request, Response } from 'express';
 import Groq from 'groq-sdk';
+import type { ChatCompletionCreateParamsNonStreaming } from 'groq-sdk/resources/chat/completions';
 import { sanitizeHistory, sanitizeImages } from '../lib/aiInput';
 import { examKnowledge } from '../lib/examKnowledge';
+import { buildMockTestPrompt, MOCK_TEST_SCHEMA, parseMockTest } from '../lib/mockTest';
+import type { MockQuestion } from '../lib/mockTest';
 import { aiRateLimit } from '../middleware';
 
 const router = Router();
@@ -85,21 +88,29 @@ Assistant: "[Provide academic explanation]"`;
 
 type ChatMessages = Groq.Chat.Completions.ChatCompletionMessageParam[];
 
-/** Tries each model in turn: a retired or rate-limited model falls through to the next one. */
-const complete = async (models: string[], messages: ChatMessages, isVision: boolean): Promise<string> => {
+type ExtraParams = Partial<Pick<ChatCompletionCreateParamsNonStreaming, 'response_format' | 'max_completion_tokens'>>;
+
+/**
+ * Tries each model in turn: a retired or rate-limited model falls through to the next one.
+ * `read` turns the text into the result; when it throws, the next model is tried.
+ */
+const complete = async <T>(
+  models: string[], messages: ChatMessages, isVision: boolean, read: (text: string) => T, extra: ExtraParams = {},
+): Promise<T> => {
   let lastError: unknown = new Error('No AI model configured.');
   for (const model of models) {
     try {
       const completion = await groq.chat.completions.create({
         model,
         messages,
-        max_completion_tokens: 1500,
+        max_completion_tokens: extra.max_completion_tokens ?? 1500,
+        ...(extra.response_format ? { response_format: extra.response_format } : {}),
         ...(model.startsWith('openai/gpt-oss')
           ? { reasoning_effort: 'low' as const, include_reasoning: false }
           : isVision ? { reasoning_effort: 'none' as const } : {}),
       });
       const reply = completion.choices[0]?.message?.content?.trim();
-      if (reply) return reply;
+      if (reply) return read(reply);
       lastError = new Error('Empty AI reply.');
     } catch (err: unknown) {
       lastError = err;
@@ -107,6 +118,16 @@ const complete = async (models: string[], messages: ChatMessages, isVision: bool
     }
   }
   throw lastError;
+};
+
+/** Provider details stay in the server log; students get a readable message. */
+const sendAiError = (res: Response, err: unknown): void => {
+  if (err instanceof Groq.APIError && err.status === 429) {
+    res.status(429).json({ error: 'The free AI limit is used up for now. Please try again later.' });
+    return;
+  }
+  console.error('[AI] Failed:', err instanceof Error ? err.message : err);
+  res.status(503).json({ error: 'The AI tutor is temporarily unavailable. Please try again later.' });
 };
 
 router.post('/chat-tutor', aiRateLimit, async (req: Request, res: Response): Promise<void> => {
@@ -159,20 +180,56 @@ router.post('/chat-tutor', aiRateLimit, async (req: Request, res: Response): Pro
   ];
 
   try {
-    const reply = await complete(isVision ? VISION_MODELS : TEXT_MODELS, messages, isVision);
+    const reply = await complete(isVision ? VISION_MODELS : TEXT_MODELS, messages, isVision, (reply) => reply);
     if (cacheKey) {
       if (replyCache.size >= CACHE_MAX) replyCache.delete(replyCache.keys().next().value!);
       replyCache.set(cacheKey, { reply, expires: Date.now() + CACHE_TTL_MS });
     }
     res.status(200).json({ reply });
   } catch (err: unknown) {
-    // Provider details stay in the server log; students get a readable message.
-    if (err instanceof Groq.APIError && err.status === 429) {
-      res.status(429).json({ error: 'The free AI limit is used up for now. Please try again later.' });
-      return;
-    }
-    console.error('[AI] Chat tutor failed:', err instanceof Error ? err.message : err);
-    res.status(503).json({ error: 'The AI tutor is temporarily unavailable. Please try again later.' });
+    sendAiError(res, err);
+  }
+});
+
+// One test costs about as much quota as several chat messages, so each is shared by everyone for a
+// day. "New test" moves through three versions per course.
+const testCache = new Map<string, { questions: MockQuestion[]; fromPapers: boolean; expires: number }>();
+
+router.post('/mock-test', aiRateLimit, async (req: Request, res: Response): Promise<void> => {
+  const { course, faculty, version } = (req.body ?? {}) as Record<string, unknown>;
+  if (typeof course !== 'string' || course.trim() === '' || course.length > 150) {
+    res.status(400).json({ error: 'Please choose a course.' });
+    return;
+  }
+  const name = course.trim();
+  const currentFaculty = sanitizeFaculty(faculty);
+  const key = `${currentFaculty}|${name.toLowerCase()}|${Math.abs(Math.trunc(Number(version) || 0)) % 3}`;
+  const cached = testCache.get(key);
+  if (cached && cached.expires > Date.now()) {
+    res.status(200).json({ questions: cached.questions, fromPapers: cached.fromPapers });
+    return;
+  }
+
+  try {
+    const knowledge = await examKnowledge([name], currentFaculty);
+    const questions = await complete(
+      TEXT_MODELS,
+      [
+        { role: 'system', content: buildMockTestPrompt(name, currentFaculty, knowledge.found ? knowledge.text : null) },
+        { role: 'user', content: 'Write the test.' },
+      ],
+      false,
+      parseMockTest,
+      {
+        max_completion_tokens: 3500,
+        response_format: { type: 'json_schema', json_schema: { name: 'mock_test', strict: true, schema: MOCK_TEST_SCHEMA } },
+      },
+    );
+    if (testCache.size >= CACHE_MAX) testCache.delete(testCache.keys().next().value!);
+    testCache.set(key, { questions, fromPapers: knowledge.found, expires: Date.now() + CACHE_TTL_MS });
+    res.status(200).json({ questions, fromPapers: knowledge.found });
+  } catch (err: unknown) {
+    sendAiError(res, err);
   }
 });
 

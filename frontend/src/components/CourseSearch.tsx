@@ -5,8 +5,13 @@ import { useFaculty } from '../context/FacultyContext';
 import { questionsPath, searchCourses } from '../lib/questions';
 import type { CourseEntry } from '../lib/questions';
 
-/** Type a course name and go straight to its questions. Runs in the browser, no server call. */
-const CourseSearch = () => {
+interface CourseSearchProps {
+    /** Called with the chosen course. Without it, the course's questions open. */
+    onSelect?: (entry: CourseEntry) => void;
+}
+
+/** Type a course name and pick it. Runs in the browser, no server call. */
+const CourseSearch = ({ onSelect }: CourseSearchProps) => {
     const navigate = useNavigate();
     const { activeFaculty } = useFaculty();
     const [text, setText] = useState('');
@@ -18,7 +23,8 @@ const CourseSearch = () => {
     const choose = (entry: CourseEntry) => {
         setText('');
         setOpen(false);
-        navigate(questionsPath(entry));
+        if (onSelect) onSelect(entry);
+        else navigate(questionsPath(entry));
     };
 
     return (

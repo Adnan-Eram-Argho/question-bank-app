@@ -3,19 +3,24 @@
 How the app stays on free plans, how the December 2026 features work, and what to do when something
 breaks. Read this before touching images, the AI tutor or the service worker.
 
-## 1. Deploy checklist
+## 1. Setup status and checklist
 
-Do these in order. The app works at every step; the SQL only switches on optional features.
+Live since 2026-12-24: image cache, AI tutor fix, and every feature that needs no database change.
+The Vercel image cache was checked on the live site (second request: `X-Vercel-Cache: HIT`).
 
-1. **Deploy the backend (Render) and frontend (Vercel)** by merging the branch into `main`.
-   - If `CORS_ORIGIN`, `SUPABASE_*` and `GROQ_API_KEY` already work today, no new variable is needed.
-2. **Check images.** Open a course on the live site, then DevTools > Network > Img. Image addresses must
-   start with `/_vercel/image` and return 200. If they come from `supabase.co`, see section 6.
-3. **Check the AI tutor.** Ask "Explain demand curve".
-4. **Optional: exam year and student feedback.** Run [`backend/db/001_free_features.sql`](../backend/db/001_free_features.sql)
-   in Supabase > SQL Editor. Then set `VITE_ENABLE_FEEDBACK=true` in Vercel and redeploy.
-5. **Optional: AI past-paper knowledge.** Run [`backend/db/002_ai_exam_knowledge.sql`](../backend/db/002_ai_exam_knowledge.sql),
-   then follow section 4.
+Still to do, in this order. Until then the app works, without these extras.
+
+1. **Run the SQL** in Supabase > SQL Editor, one file at a time. Each is safe to run twice and deletes nothing:
+   - [`001_free_features.sql`](../backend/db/001_free_features.sql): exam year, student feedback
+   - [`002_ai_exam_knowledge.sql`](../backend/db/002_ai_exam_knowledge.sql): past-paper text for the AI
+   - [`003_privacy_and_submissions.sql`](../backend/db/003_privacy_and_submissions.sql): hides contributor
+     emails, blocks direct database writes, adds student submissions
+2. **Switch on student feedback and submissions:** set `VITE_ENABLE_FEEDBACK=true` in
+   `frontend/.env.production` and push. A value set in the Vercel dashboard would override this file.
+3. **Fill the AI's past-paper knowledge** (section 4).
+
+After 003, a browser tab still running a version from before 2026-12-24 cannot load questions until it is
+reloaded. If anything unexpected breaks, the undo lines are at the bottom of the file.
 
 To undo a bad release, use Vercel > Deployments > Promote an older one, and Render > Rollback. The SQL
 files only add things, so older code keeps working after them.
@@ -103,9 +108,16 @@ npm run knowledge -- --go                            # up to 40 papers, about 30
 | PDF of one question or all shown (max 30 pages) | `lib/pdf.ts` | made in the browser |
 | CGPA calculator (`/cgpa-calculator`) | `CgpaCalculator.tsx`, `lib/gpa.ts` | on the device |
 | Exam countdown and checklist (`/study-planner`) | `StudyPlanner.tsx` | on the device |
+| AI mock test: 10 MCQs per course (`/mock-test`) | `MockTest.tsx`, `lib/mockTest.ts`, `routes/ai.ts` | shared by all for a day, in server memory |
 | Install as an app, open visited questions offline | `sw.js`, `manifest.webmanifest` | on the device |
 | Exam year | upload form, question filter | `questions.exam_year` (SQL 001) |
 | Problem report and paper request | `FeedbackDialog.tsx`, `AdminFeedback.tsx`, `routes/feedback.ts` | `feedback` (SQL 001) |
+| Student paper submission (`/submit-paper`) and Admin > Submissions | `SubmitPaper.tsx`, `AdminSubmissions.tsx`, `routes/submissions.ts` | `submissions` (SQL 003) |
+
+Submissions need no login. Photos are shrunk to 2000 px, at most 4 per paper, 10 papers an hour per network
+and 100 waiting in total, which protects the 1 GB storage limit. Approving publishes the paper under the
+admin's name; rejecting deletes its photos. Mock tests use the past-paper text when there is any, count
+towards the same 20-an-hour AI limit as the tutor, and can contain mistakes, which the page says.
 
 Question filters live only in the URL (`?faculty=&level=&semester=&course=&type=`). Do not copy them into
 React state: effects that reset that state are what broke shared links before.
@@ -129,12 +141,14 @@ self.addEventListener('activate', (e) => e.waitUntil((async () => {
 })()));
 ```
 
-## 7. Known gaps
+## 7. Security notes and known gaps
 
-- **Contributor emails are still public in the data.** They are no longer shown on the site, but
-  `/api/contributors` and `questions.uploaded_by` contain them, because names are matched by email. Fix:
-  add `questions.uploader_id`, fill it from `users`, switch the frontend to ids, then drop the emails.
-- **Row Level Security was not audited.** In Supabase > Authentication > Policies, check that `users`,
-  `questions` and `study_materials` cannot be written with the public key.
-- Students cannot upload yet. It needs open sign-up and an approval queue.
+- Checked with the public key on 2026-12-24: it cannot read `users` or add rows to `questions` or `study_materials`.
+- **Until 003 is run**, contributor emails can still be read from `/api/contributors` and
+  `questions.uploaded_by`. After it, the API stops sending them by itself and the column is private.
+- Public sign-up is open in Supabase, although the site has no sign-up page. 003 stops such accounts from
+  writing to the tables. Turning sign-up off as well is sensible: Authentication > Sign In / Providers >
+  "Allow new users to sign up". Admins can still create users from the dashboard.
+- Never use `select('*')` on `questions` in the frontend. Use `withQuestionColumns` in `lib/questions.ts`,
+  and grant any new column to `anon, authenticated` in its SQL file.
 - `npm audit` in `backend` still lists 2 moderate issues in `nodemon`, a development-only tool.

@@ -1,34 +1,22 @@
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
-import { API_URL } from '../lib/api';
-import { supabase } from '../lib/supabaseClient';
+import { adminApi } from '../lib/adminApi';
 
 interface Feedback { id: number; kind: 'report' | 'request'; message: string; context: string | null; created_at: string }
-
-const callApi = async (path: string, method = 'GET'): Promise<unknown> => {
-    const { data } = await supabase.auth.getSession();
-    const res = await fetch(`${API_URL}/api/admin/feedback${path}`, {
-        method,
-        headers: { Authorization: `Bearer ${data.session?.access_token ?? ''}` },
-    });
-    const body = await res.json() as { error?: string };
-    if (!res.ok) throw new Error(body.error || 'Request failed');
-    return body;
-};
 
 const AdminFeedback = () => {
     const [items, setItems] = useState<Feedback[] | null>(null);
     const [error, setError] = useState('');
 
     useEffect(() => {
-        callApi('')
+        adminApi('/feedback')
             .then((data) => setItems(data as Feedback[]))
             .catch((err: unknown) => setError(err instanceof Error ? err.message : 'Could not load feedback'));
     }, []);
 
     const remove = async (id: number) => {
         try {
-            await callApi(`/${id}`, 'DELETE');
+            await adminApi(`/feedback/${id}`, 'DELETE');
             setItems((list) => list?.filter((item) => item.id !== id) ?? null);
         } catch (err: unknown) {
             toast.error(err instanceof Error ? err.message : 'Could not delete');

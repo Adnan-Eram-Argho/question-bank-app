@@ -5,6 +5,8 @@ import { supabase } from '../lib/supabaseClient';
 import { useFaculty } from '../context/FacultyContext';
 import toast from 'react-hot-toast';
 import AdminFeedback from './AdminFeedback';
+import AdminSubmissions from './AdminSubmissions';
+import { withQuestionColumns } from '../lib/questions';
 import CdnImage from './CdnImage';
 
 export interface UserProfile {
@@ -22,7 +24,6 @@ export interface Question {
     semester: string;
     course_name: string;
     question_type: string;
-    uploaded_by: string;
 }
 
 interface StudyMaterial {
@@ -41,7 +42,7 @@ const AdminDashboard: React.FC = () => {
     const { activeFaculty } = useFaculty();
     const facultyData = courseData[activeFaculty] || {};
 
-    const [activeTab, setActiveTab] = useState<'users' | 'questions' | 'materials' | 'feedback'>('users');
+    const [activeTab, setActiveTab] = useState<'users' | 'questions' | 'materials' | 'submissions' | 'feedback'>('users');
 
     const [users, setUsers] = useState<UserProfile[]>([]);
     const [formData, setFormData] = useState({ email: '', password: '', role: 'collector' });
@@ -154,13 +155,15 @@ const AdminDashboard: React.FC = () => {
     const fetchQuestions = async () => {
         setQuestionsLoading(true);
         try {
-            let query = supabase.from('questions').select('*').order('created_at', { ascending: false });
-            if (qLevel) query = query.eq('level', qLevel);
-            if (qSemester) query = query.eq('semester', qSemester);
-            if (qCourse) query = query.eq('course_name', qCourse);
-            const { data, error } = await query;
+            const { data, error } = await withQuestionColumns((columns) => {
+                let query = supabase.from('questions').select(columns).order('created_at', { ascending: false });
+                if (qLevel) query = query.eq('level', qLevel);
+                if (qSemester) query = query.eq('semester', qSemester);
+                if (qCourse) query = query.eq('course_name', qCourse);
+                return query;
+            });
             if (error) throw error;
-            setQuestions(data || []);
+            setQuestions((data ?? []) as unknown as Question[]);
         } catch (err) { 
             console.error('[AdminDashboard] Failed to load questions:', err); 
             toast.error('Failed to load questions');
@@ -267,6 +270,7 @@ const AdminDashboard: React.FC = () => {
         { id: 'users' as const,     label: 'Manage Users' },
         { id: 'questions' as const, label: 'Questions' },
         { id: 'materials' as const, label: 'Materials' },
+        { id: 'submissions' as const, label: 'Submissions' },
         { id: 'feedback' as const, label: 'Feedback' },
     ];
 
@@ -335,12 +339,12 @@ const AdminDashboard: React.FC = () => {
             </div>
 
             {/* Tabs */}
-            <div className="flex space-x-2 bg-surface-canvas p-1.5 rounded-lg border border-border-subtle/50 w-full max-w-lg mx-auto">
+            <div className="flex space-x-2 overflow-x-auto bg-surface-canvas p-1.5 rounded-lg border border-border-subtle/50 w-full max-w-2xl mx-auto">
                 {TABS.map(tab => (
                     <button
                         key={tab.id}
                         onClick={() => setActiveTab(tab.id)}
-                        className={`flex-1 py-2.5 px-3 rounded-lg font-medium text-sm transition-all duration-300 ${
+                        className={`flex-1 whitespace-nowrap py-2.5 px-3 rounded-lg font-medium text-sm transition-all duration-300 ${
                             activeTab === tab.id
                                 ? 'bg-surface-card dark:bg-gray-700 text-primary-600 dark:text-white  ring-1 ring-gray-900/5 dark:ring-white/10'
                                 : 'text-text-muted dark:text-text-muted hover:text-gray-900 dark:hover:text-gray-200 hover:bg-surface-card dark:hover:bg-gray-700/50'
@@ -440,6 +444,7 @@ const AdminDashboard: React.FC = () => {
                 </div>
             )}
 
+            {activeTab === 'submissions' && <AdminSubmissions />}
             {activeTab === 'feedback' && <AdminFeedback />}
 
             {/* ══════════════════════════════════════════

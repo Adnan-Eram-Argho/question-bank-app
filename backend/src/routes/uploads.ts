@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { supabase } from '../lib/supabase';
 import { deleteFromStorage, uploadToSupabase } from '../lib/storage';
 import { requireAuth, requireUploader, uploadQuestions, AuthenticatedRequest } from '../middleware';
+import { insertQuestion } from '../lib/questions';
 import { isGoogleDriveLink, parseExamYear } from '../lib/aiInput';
 
 const router = Router();
@@ -32,7 +33,7 @@ router.post('/upload', requireAuth, requireUploader, uploadQuestions.array('imag
       return uploadToSupabase(f.buffer, fileName, 'image/jpeg');
     }));
 
-    const row = {
+    const { data, error } = await insertQuestion({
       image_url: imageUrls[0],
       image_urls: imageUrls,
       faculty: faculty || 'Agricultural Economics',
@@ -41,17 +42,7 @@ router.post('/upload', requireAuth, requireUploader, uploadQuestions.array('imag
       course_name,
       question_type,
       uploaded_by: userEmail || userId,
-    };
-    let { data, error } = await supabase
-      .from('questions')
-      .insert([examYear === undefined ? row : { ...row, exam_year: examYear }])
-      .select();
-
-    // exam_year needs db/001_free_features.sql. Until it is run, save the question without the year.
-    if (error?.code === 'PGRST204' && examYear !== undefined) {
-      console.warn('[Uploads] exam_year column missing; run backend/db/001_free_features.sql');
-      ({ data, error } = await supabase.from('questions').insert([row]).select());
-    }
+    }, { uploader_id: userId, ...(examYear === undefined ? {} : { exam_year: examYear }) });
 
     if (error) {
       // Clean up orphaned Supabase images if DB insert fails
