@@ -2,8 +2,8 @@ import { supabase } from './supabase';
 import { buildExamContext, courseCodeIn, findCourse, NO_EXAM_CONTEXT, unknownCodeNote } from './examContext';
 import type { CourseRef } from './examContext';
 
-const TTL_MS = 6 * 60 * 60 * 1000;
-const RETRY_MS = 10 * 60 * 1000; // table missing or database down: do not ask again on every message
+const TTL_MS = 60 * 60 * 1000; // new papers reach the tutor within an hour
+const RETRY_MS = 10 * 60 * 1000; // no data or database down: do not ask again on every message
 const MAX_PAPERS = 20;
 
 let courseCache: { list: CourseRef[]; expires: number } | null = null;
@@ -13,7 +13,7 @@ const loadCourses = async (): Promise<CourseRef[]> => {
   if (courseCache && courseCache.expires > Date.now()) return courseCache.list;
   const { data, error } = await supabase.from('question_texts').select('faculty, course_name, course_code');
   if (error) console.warn('[Knowledge] Not available:', error.message);
-  courseCache = { list: data ?? [], expires: Date.now() + (error ? RETRY_MS : TTL_MS) };
+  courseCache = { list: data ?? [], expires: Date.now() + (data?.length ? TTL_MS : RETRY_MS) };
   return courseCache.list;
 };
 
