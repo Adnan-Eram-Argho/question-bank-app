@@ -99,12 +99,17 @@ Fill it from the `backend` folder:
 npm run knowledge                                    # only counts, downloads nothing
 npm run knowledge -- --preview                       # reads one paper, saves nothing
 npm run knowledge -- --go --course "Econometrics"    # one course
-npm run knowledge -- --go                            # up to 40 papers, about 30 minutes
+npm run knowledge -- --go                            # up to 40 papers, about 45 minutes
 ```
 
 - Each image is downloaded once: about 65 MB in total for all papers.
 - The first full day of the free Groq quota covered 33 papers, so the whole archive takes about 14 runs. It
   stops by itself at the limit and continues where it left off.
+- Groq also limits this model to 1,000 output tokens a minute and refuses a request that asks for too many
+  (`max_completion_tokens: 2500` was refused on 2026-12-25, 2000 is accepted). The script waits out limits per
+  minute and stops only at the limit per day; the last lines of a run show Groq's own message.
+- A run that ends without a "Saved N papers." line was cut off, for example by a computer shutdown. Nothing
+  is lost: run it again.
 - **Daily run:** the scheduled task `sau-read-past-papers` in the Claude desktop app runs `--go` once a day
   at about 10:12 on the owner's computer. The app must be open and the computer awake and online; a missed run
   starts when the app is next opened. It pauses itself when nothing is left. If the task is lost, run the
@@ -120,6 +125,10 @@ npm run knowledge -- --go                            # up to 40 papers, about 30
   12,000 characters of papers, so long papers of a course with many papers are cut and the tutor says so. Naming an exam or a year
   ("final 2022") sends only those papers, which then fit in full.
 - OCR makes mistakes, mostly with handwriting and blurred photos. Correct rows in the `question_texts` table.
+
+**Sleeping server:** while Render wakes up, browsers show "NetworkError" or "Failed to fetch", because the
+waiting answer (429 or 502-504) has no CORS header. Reads that must not fail then use `getWhenAwake` in
+`frontend/src/lib/api.ts` (the admin user list does). Never use it for writes: they could run twice.
 
 ## 5. Features
 

@@ -8,6 +8,7 @@ import AdminFeedback from './AdminFeedback';
 import AdminSubmissions from './AdminSubmissions';
 import { withQuestionColumns } from '../lib/questions';
 import CdnImage from './CdnImage';
+import { getWhenAwake } from '../lib/api';
 
 export interface UserProfile {
     id: string;
@@ -45,6 +46,8 @@ const AdminDashboard: React.FC = () => {
     const [activeTab, setActiveTab] = useState<'users' | 'questions' | 'materials' | 'submissions' | 'feedback'>('users');
 
     const [users, setUsers] = useState<UserProfile[]>([]);
+    const [usersLoading, setUsersLoading] = useState(true);
+    const [usersError, setUsersError] = useState('');
     const [formData, setFormData] = useState({ email: '', password: '', role: 'collector' });
     const [userMessage, setUserMessage] = useState('');
 
@@ -135,20 +138,20 @@ const AdminDashboard: React.FC = () => {
 
     // ── Fetch functions ──
     const fetchUsers = async (): Promise<void> => {
+        setUsersLoading(true);
+        setUsersError('');
         try {
             const accessToken = await getAccessToken();
-            const response = await fetch(`${import.meta.env.VITE_API_URL || 'https://question-bank-app.onrender.com'}/api/admin/users`, {
-                headers: { Authorization: `Bearer ${accessToken}` },
-            });
+            const response = await getWhenAwake('/api/admin/users', { Authorization: `Bearer ${accessToken}` });
             const payload = await response.json();
             if (!response.ok) throw new Error(payload.error || 'Failed to fetch users');
             setUsers(payload);
-            setUserMessage('');
         } catch (err: unknown) {
             const msg = err instanceof Error ? err.message : 'Unable to load users';
             console.error('[AdminDashboard] Failed to load users:', err);
-            setUsers([]);
-            setUserMessage(msg);
+            setUsersError(msg);
+        } finally {
+            setUsersLoading(false);
         }
     };
 
@@ -435,7 +438,17 @@ const AdminDashboard: React.FC = () => {
                                         </tr>
                                     ))}
                                     {users.length === 0 && (
-                                        <tr><td colSpan={3} className="px-6 py-8 text-center text-text-muted dark:text-text-muted">No users found. Create one to get started.</td></tr>
+                                        <tr><td colSpan={3} className="px-6 py-8 text-center text-text-muted dark:text-text-muted">
+                                            {usersLoading ? 'Loading users. If the server was asleep, this can take up to a minute.'
+                                                : usersError ? 'Users could not be loaded.'
+                                                    : 'No users found. Create one to get started.'}
+                                        </td></tr>
+                                    )}
+                                    {usersError && (
+                                        <tr><td colSpan={3} className="px-6 py-4 text-center">
+                                            <p role="alert" className="text-sm text-red-700 dark:text-red-400">{usersError}</p>
+                                            <button type="button" onClick={() => void fetchUsers()} className="mt-3 min-h-11 px-4 rounded-md border border-border-subtle font-medium text-text-primary hover:border-brand-primary/50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2">Try again</button>
+                                        </td></tr>
                                     )}
                                 </tbody>
                             </table>

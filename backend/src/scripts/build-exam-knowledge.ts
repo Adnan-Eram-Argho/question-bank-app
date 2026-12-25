@@ -27,7 +27,8 @@ const go = args.includes('--go');
 const preview = args.includes('--preview');
 const limit = preview ? 1 : Number(option('limit') ?? 40);
 const model = (process.env.AI_VISION_MODELS || 'qwen/qwen3.8-27b').split(',')[0].trim();
-const PAUSE_MS = 45_000; // free limit: 8K tokens a minute, about 4-6K per paper
+const PAUSE_MS = 60_000; // free limits a minute: 8K tokens in all (4-6K per paper) and 1K tokens of output
+const MAX_WAITS = 3;
 
 const { SUPABASE_URL, SUPABASE_SERVICE_KEY, GROQ_API_KEY } = process.env;
 if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY || !GROQ_API_KEY) throw new Error('Missing values in backend/.env');
@@ -54,7 +55,7 @@ const readPaper = async (row: Row): Promise<Paper> => {
   const result = await groq.chat.completions.create({
     model,
     temperature: 0,
-    max_completion_tokens: 2500,
+    max_completion_tokens: 2000, // Groq refuses 2500: it expects more output than the free limit a minute
     reasoning_effort: 'none',
     response_format: { type: 'json_object' },
     messages: [{
@@ -72,6 +73,22 @@ const readPaper = async (row: Row): Promise<Paper> => {
     exam_year: parseExamYear(parsed.exam_year) ?? null,
     text: withExamKind(parsed.exam, parsed.text.trim().slice(0, 6000)),
   };
+};
+
+const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+const isRateLimit = (err: unknown): err is Error => err instanceof Groq.APIError && err.status === 429;
+
+/** Waits out the limits per minute. Only the limit per day, or a limit that does not clear, ends the run. */
+const readWithWaits = async (row: Row): Promise<Paper> => {
+  for (let waits = 0; ; waits += 1) {
+    try {
+      return await readPaper(row);
+    } catch (err: unknown) {
+      if (!isRateLimit(err) || /per day/i.test(err.message) || waits === MAX_WAITS) throw err;
+      console.log(`#${row.id}: limit per minute reached, waiting.`);
+      await sleep(PAUSE_MS);
+    }
+  }
 };
 
 const main = async (): Promise<void> => {
@@ -96,7 +113,7 @@ const main = async (): Promise<void> => {
   const batch = left.slice(0, limit);
   for (const [i, row] of batch.entries()) {
     try {
-      const paper = await readPaper(row);
+      const paper = await readWithWaits(row);
       if (preview) { console.log(row.course_name, paper); return; }
       const { error: saveError } = await supabase.from('question_texts').upsert({
         question_id: row.id,
@@ -111,13 +128,15 @@ const main = async (): Promise<void> => {
       saved += 1;
       console.log(`${i + 1}/${batch.length} #${row.id} ${row.course_name} (${row.exam_year ?? paper.exam_year ?? 'no year'})`);
     } catch (err: unknown) {
-      if (err instanceof Groq.APIError && err.status === 429) {
-        console.log('Free Groq quota is used up. Run the same command again tomorrow.');
+      if (isRateLimit(err)) {
+        const daily = /per day/i.test(err.message);
+        console.log(daily ? 'Free Groq quota is used up. Run the same command again tomorrow.' : 'Stopped: a Groq limit did not clear.');
+        console.log(err.message.replace(/org_\w+/g, '(hidden)'));
         break;
       }
       console.warn(`${i + 1}/${batch.length} #${row.id} skipped:`, err instanceof Error ? err.message : err);
     }
-    if (i < batch.length - 1) await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
+    if (i < batch.length - 1) await sleep(PAUSE_MS);
   }
   console.log(`Saved ${saved} papers.`);
 };
